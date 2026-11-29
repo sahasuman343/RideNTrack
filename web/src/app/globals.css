@@ -184,10 +184,24 @@ body {
 /* Home hero: the convoy at dusk. On phones the scene is a band under the copy; from lg it sits behind it. */
 .convoy-hero { position: relative; overflow: hidden; }
 /* Below lg the scene is wider than the screen and centred on the convoy, so the bikes stay large. */
-.convoy { display: block; width: 200%; max-width: none; height: 360px; margin-left: -60%; }
+.convoy { position: relative; display: block; width: 200%; max-width: none; height: 360px; margin-left: -60%; }
 @media (min-width: 640px) { .convoy { width: 130%; height: 420px; margin-left: -15%; } }
 @media (min-width: 1024px) {
   .convoy { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; margin-left: 0; -webkit-mask-image: linear-gradient(180deg, transparent, #000 10%); mask-image: linear-gradient(180deg, transparent, #000 10%); }
+}
+/* Seven stacked layers (0 sky to 6 riders) moving at their own speeds. Transforms only, so it stays on the compositor. */
+.convoy-layer { position: absolute; inset: 0; }
+.convoy-layer svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.convoy-depth-0 { --depth: .05; } .convoy-depth-1 { --depth: .15; } .convoy-depth-2 { --depth: .3; } .convoy-depth-3 { --depth: .45; }
+.convoy-depth-4 { --depth: .6; } .convoy-depth-5 { --depth: .8; } .convoy-depth-6 { --depth: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .convoy-layer { will-change: transform; animation: convoy-drift 8s ease-in-out infinite alternate; }
+  @keyframes convoy-drift { from { transform: translate3d(calc(var(--depth) * -18px), 0, 0); } to { transform: translate3d(calc(var(--depth) * 18px), 0, 0); } }
+  /* Where scroll timelines exist, far layers also lag behind as the hero scrolls away. */
+  @supports (animation-timeline: scroll()) {
+    .convoy-layer svg { animation: convoy-parallax linear both; animation-timeline: scroll(root block); animation-range: 0 90vh; }
+    @keyframes convoy-parallax { to { transform: translate3d(0, calc((1 - var(--depth)) * 120px), 0); } }
+  }
 }
 .convoy-rim { fill: none; stroke: var(--color-accent); stroke-opacity: .55; stroke-width: 1.6; }
 .convoy-edge { stroke: var(--color-accent); stroke-opacity: .45; stroke-width: 1.2; }
