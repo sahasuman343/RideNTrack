@@ -91,3 +91,9 @@ DO $$ BEGIN
   PERFORM set_config('ridentrack.promo_write', 'off', true);
   IF public.ride_has_pro_access(current_setting('test.coupon_ride')::uuid) THEN RAISE EXCEPTION 'Pro stayed after the code ran out'; END IF;
 END $$;
+
+-- Deleting an account keeps its used place on a capped code.
+DELETE FROM auth.users WHERE id = 'f2800000-0000-4000-8000-000000000002';
+DO $$ BEGIN
+  IF (SELECT count(*) FROM public.pro_coupon_redemptions WHERE code = 'RIDE90') <> 2 THEN RAISE EXCEPTION 'account deletion freed a place on a capped code'; END IF;
+END $$;

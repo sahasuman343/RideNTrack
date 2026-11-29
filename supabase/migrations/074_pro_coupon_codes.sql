@@ -44,12 +44,15 @@ CREATE TABLE IF NOT EXISTS public.pro_coupon_codes (
   CONSTRAINT pro_coupon_note_length CHECK (note IS NULL OR length(note) <= 200)
 );
 
+-- user_id goes NULL when a rider deletes their account: the personal link is
+-- gone but the used place still counts against the code's cap.
 CREATE TABLE IF NOT EXISTS public.pro_coupon_redemptions (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   code text NOT NULL REFERENCES public.pro_coupon_codes(code) ON DELETE CASCADE,
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   redeemed_at timestamptz NOT NULL DEFAULT now(),
   pro_until timestamptz NOT NULL,
-  PRIMARY KEY (code, user_id)
+  CONSTRAINT pro_coupon_redemptions_once UNIQUE (code, user_id)
 );
 
 -- Wrong guesses, so one account cannot try codes endlessly.
@@ -82,6 +85,9 @@ DECLARE
   v_normalised text := upper(regexp_replace(coalesce(p_code, ''), '\s', '', 'g'));
 BEGIN
   IF v_user IS NULL THEN RETURN jsonb_build_object('ok', false, 'error', 'not_signed_in'); END IF;
+
+  -- One redeem at a time per rider, so parallel guesses cannot all slip under the limit.
+  PERFORM pg_advisory_xact_lock(hashtextextended('redeem_pro_coupon:' || v_user::text, 0));
 
   IF (SELECT count(*) FROM public.pro_coupon_failed_attempts
        WHERE user_id = v_user AND attempted_at > now() - interval '1 hour') >= 10 THEN

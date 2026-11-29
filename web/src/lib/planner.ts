@@ -31,6 +31,21 @@ export function useRequiredSession(): Session | null {
  */
 export function useEffectiveTier(userId: string | undefined): SubscriptionTier {
   const [tier, setTier] = useState<SubscriptionTier>('free');
+  // Bumped when the window regains focus or code Pro runs out, so the form never offers limits the database refuses.
+  const [check, setCheck] = useState(0);
+  const [promoUntil, setPromoUntil] = useState<string | null>(null);
+  useEffect(() => {
+    const onFocus = () => setCheck(c => c + 1);
+    window.addEventListener('focus', onFocus);
+    return () => window.removeEventListener('focus', onFocus);
+  }, []);
+  useEffect(() => {
+    if (!promoUntil) return;
+    const ms = Date.parse(promoUntil) - Date.now();
+    if (!Number.isFinite(ms) || ms <= 0 || ms > 2 ** 31 - 1) return;
+    const t = window.setTimeout(() => setCheck(c => c + 1), ms + 1000);
+    return () => window.clearTimeout(t);
+  }, [promoUntil]);
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
@@ -40,10 +55,12 @@ export function useEffectiveTier(userId: string | undefined): SubscriptionTier {
     ]).then(([profile, flags]) => {
       if (cancelled) return;
       const beta = Array.isArray(flags.data) && flags.data.some((f: { key?: string; enabled?: boolean }) => f.key === 'beta_free_pro' && f.enabled);
-      setTier(beta ? 'pro_tourer' : profileTier(profile.data as { subscription_tier?: SubscriptionTier; promo_pro_until?: string | null } | null));
+      const own = profile.data as { subscription_tier?: SubscriptionTier; promo_pro_until?: string | null } | null;
+      setPromoUntil(own?.promo_pro_until ?? null);
+      setTier(beta ? 'pro_tourer' : profileTier(own));
     }, () => {});
     return () => { cancelled = true; };
-  }, [userId]);
+  }, [userId, check]);
   return tier;
 }
 
