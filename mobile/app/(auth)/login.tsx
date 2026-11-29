@@ -7,7 +7,7 @@ import { useRideTheme, RidePalette } from '../../src/theme';
 import { AuthInput, AuthProblemDialog, useResendConfirmation } from '../../src/components/auth';
 
 // Password reset happens on the website, which works the same for app and web accounts.
-const WEB_BASE = process.env.EXPO_PUBLIC_WEB_URL || 'https://ridentrack.app';
+const WEB_BASE = process.env.EXPO_PUBLIC_WEB_URL || 'https://www.ridentrack.com';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');

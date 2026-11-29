@@ -8,14 +8,14 @@ test('codes are normalised and checked against the readable alphabet', () => {
   assert.equal(shared.normaliseReferralCode(' ab3-k9z '), 'AB3K9Z');
   assert.equal(shared.normaliseReferralCode('AB0K9Z'), null); // 0 is not in the alphabet
   assert.equal(shared.normaliseReferralCode('ABC'), null);
-  assert.equal(shared.referralCodeFrom('https://ridentrack.app/register?ref=xk7p2m&src=recap'), 'XK7P2M');
+  assert.equal(shared.referralCodeFrom('https://www.ridentrack.com/register?ref=xk7p2m&src=recap'), 'XK7P2M');
   assert.equal(shared.referralCodeFrom('xk7p2m'), 'XK7P2M');
   assert.equal(shared.referralSourceFrom('spectator'), 'spectator');
   assert.equal(shared.referralSourceFrom('evil'), 'typed');
 });
 
 test('links and share text', () => {
-  assert.equal(shared.referralLink('https://ridentrack.app/', 'XK7P2M', 'recap'), 'https://ridentrack.app/register?ref=XK7P2M&src=recap');
+  assert.equal(shared.referralLink('https://www.ridentrack.com/', 'XK7P2M', 'recap'), 'https://www.ridentrack.com/register?ref=XK7P2M&src=recap');
   const msg = shared.referralShareMessage({ rideName: 'Spiti loop', distanceKm: 712.4, link: 'L' });
   assert.equal(msg, 'Just finished Spiti loop (712 km) with RideNTrack. Plan your own ride: L');
   assert.match(shared.referralShareMessage({ link: 'L' }), /^I plan and track/);

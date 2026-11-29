@@ -12,7 +12,7 @@ The first 10 people who **confirm their email** get Pro free for 3 months.
    allows 5 tries per network per hour and 300 signups per hour overall. It
    stores a salted hash of the IP, never the IP itself.
 3. The function emails a confirmation link through Resend:
-   `https://ridentrack.app/waitlist/confirm?token=…`. The link works for 7 days.
+   `https://www.ridentrack.com/waitlist/confirm?token=…`. The link works for 7 days.
    Asking again after 10 minutes sends a fresh link, and the old one stops working.
 4. `/waitlist/confirm` shows a **Confirm my email** button and calls
    `confirm_waitlist(token)` only when it is pressed, because email scanners
@@ -27,7 +27,7 @@ is already on the list. Signups can't be made straight through the API.
 ## Setup
 
 1. **Cloudflare Turnstile.** In the Cloudflare dashboard, go to Turnstile and
-   add a widget for `ridentrack.app` (add the Vercel preview host if you want
+   add a widget for `ridentrack.com` (add the Vercel preview host if you want
    previews to work). Copy the site key and the secret key.
 2. **Vercel.** Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` to the site key and
    redeploy. Without it, the form says the waitlist isn't open yet.
@@ -38,9 +38,9 @@ is already on the list. Signups can't be made straight through the API.
    | --- | --- |
    | `TURNSTILE_SECRET_KEY` | Turnstile secret key |
    | `RESEND_API_KEY` | Resend API key |
-   | `WAITLIST_FROM_EMAIL` | e.g. `rideNtrack <hello@ridentrack.app>` |
-   | `WAITLIST_SITE_URL` | `https://ridentrack.app` (dev: the dev site URL) |
-   | `WAITLIST_ALLOWED_ORIGINS` | optional, comma-separated, defaults to `https://ridentrack.app,https://www.ridentrack.app` |
+   | `WAITLIST_FROM_EMAIL` | e.g. `rideNtrack <hello@ridentrack.com>` |
+   | `WAITLIST_SITE_URL` | `https://www.ridentrack.com` (dev: the dev site URL) |
+   | `WAITLIST_ALLOWED_ORIGINS` | optional, comma-separated, defaults to `https://www.ridentrack.com,https://ridentrack.com` |
    | `WAITLIST_IP_SALT` | optional random string, defaults to the service key |
 
    The function fails closed: until the first three secrets are set, it answers

@@ -13,7 +13,7 @@ export default function TermsPage() {
       <article className="prose-page">
         <LegalHeader eyebrow="Legal" title="Terms of use" />
 
-        <p>These terms apply when you use the rideNtrack app or the website at ridentrack.app, which are run by <Operator />. By creating an account you agree to them. Our <Link href="/privacy">privacy policy</Link> explains how we handle your data.</p>
+        <p>These terms apply when you use the rideNtrack app or the website at ridentrack.com, which are run by <Operator />. By creating an account you agree to them. Our <Link href="/privacy">privacy policy</Link> explains how we handle your data.</p>
 
         <h2>Ride safely: rideNtrack is a companion, not a guarantee</h2>
         <ul>

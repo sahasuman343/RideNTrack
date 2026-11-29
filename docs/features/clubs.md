@@ -31,5 +31,5 @@ Flag: `clubs` (on).
 ## Needs Suman
 
 - Decide who gets the verified badge and how (for example a form plus a call).
-- Universal / app links so `https://ridentrack.app/club/<slug>` opens the app
+- Universal / app links so `https://www.ridentrack.com/club/<slug>` opens the app
   when installed (apple-app-site-association and assetlinks.json).

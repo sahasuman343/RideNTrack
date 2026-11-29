@@ -42,7 +42,7 @@ const inkOffsets = page => page.$$eval('.journey-ink', els => els.map(e => Numbe
 
     for (const p of PAGES) assert.equal((await fetch(origin + p.path)).status, 200, p.path + ' is public');
     const sitemap = await (await fetch(origin + '/sitemap.xml')).text();
-    for (const p of PAGES) assert.ok(sitemap.includes(`<loc>https://ridentrack.app${p.path === '/' ? '' : p.path}</loc>`), p.path + ' in sitemap');
+    for (const p of PAGES) assert.ok(sitemap.includes(`<loc>https://www.ridentrack.com${p.path === '/' ? '' : p.path}</loc>`), p.path + ' in sitemap');
     const robots = await (await fetch(origin + '/robots.txt')).text();
     assert.match(robots, /Disallow: \/track\//);
     assert.match(robots, /Disallow: \/app/);

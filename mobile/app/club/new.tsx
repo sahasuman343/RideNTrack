@@ -51,7 +51,7 @@ export default function NewClubScreen() {
         <TextInput style={s.input} value={name} onChangeText={setName} placeholder="e.g. Deccan Dawn Riders" placeholderTextColor={theme.subtle} maxLength={60} />
         <Text style={s.label}>Club link</Text>
         <View style={s.slugRow}>
-          <Text style={s.slugPrefix}>ridentrack.app/club/</Text>
+          <Text style={s.slugPrefix}>ridentrack.com/club/</Text>
           <TextInput
             style={s.slugInput}
             value={finalSlug}
