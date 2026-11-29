@@ -30,25 +30,10 @@ function loadTurnstile(): Promise<Turnstile> {
   });
 }
 
-/** Calls a public database function with plain fetch, so marketing pages don't load the Supabase client. */
-async function rpc<T>(name: string, body: object): Promise<{ ok: true; data: T } | { ok: false; status: number; message?: string }> {
-  const res = await fetch(`${URL_BASE}/rest/v1/rpc/${name}`, {
-    method: 'POST',
-    headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => null) as { message?: string } | null;
-    return { ok: false, status: res.status, message: err?.message };
-  }
-  return { ok: true, data: await res.json() as T };
-}
-
 type Done = { email: string };
 
 export default function WaitlistForm({ headingId }: { headingId?: string }) {
   const id = useId();
-  const [placesLeft, setPlacesLeft] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [done, setDone] = useState<Done | null>(null);
@@ -70,14 +55,6 @@ export default function WaitlistForm({ headingId }: { headingId?: string }) {
         'error-callback': () => { setCaptcha(''); setCaptchaFailed(true); },
       });
     }).catch(() => { if (live) setCaptchaFailed(true); });
-    return () => { live = false; };
-  }, []);
-
-  useEffect(() => {
-    let live = true;
-    rpc<number>('waitlist_places_left', {})
-      .then(r => { if (live && r.ok && typeof r.data === 'number') setPlacesLeft(r.data); })
-      .catch(() => {});
     return () => { live = false; };
   }, []);
 
@@ -122,11 +99,6 @@ export default function WaitlistForm({ headingId }: { headingId?: string }) {
 
   return (
     <form onSubmit={submit} noValidate aria-labelledby={headingId} className="grid gap-3">
-      {placesLeft !== null && (
-        <p className="font-mono text-xs uppercase tracking-[.12em] text-accent" aria-live="polite">
-          {placesLeft > 0 ? `${placesLeft} of ${WAITLIST_OFFER.places} free Pro places left` : `All ${WAITLIST_OFFER.places} free Pro places are taken`}
-        </p>
-      )}
       <div className="grid gap-3 sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div>
           <label htmlFor={id + 'email'} className="field-label">Email</label>

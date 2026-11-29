@@ -19,7 +19,7 @@ const API = 'https://ridentrack-test.supabase.co';
     browser = await chromium.launch();
     const errors = [];
     const calls = [];
-    let placesLeft = 3, joinReply = { status: 200, json: { status: 'check_email' } }, confirmReply = { status: 200, json: { status: 'confirmed', early: true } };
+    let joinReply = { status: 200, json: { status: 'check_email' } }, confirmReply = { status: 200, json: { status: 'confirmed', early: true } };
     let turnstileWorks = true;
 
     const context = await browser.newContext({ viewport: { width: 360, height: 800 }, reducedMotion: 'reduce' });
@@ -32,7 +32,6 @@ const API = 'https://ridentrack-test.supabase.co';
     await context.route(API + '/rest/v1/rpc/**', async r => {
       const name = new URL(r.request().url()).pathname.split('/').pop();
       calls.push({ name, body: r.request().postDataJSON(), apikey: r.request().headers().apikey });
-      if (name === 'waitlist_places_left') return r.fulfill({ status: 200, json: placesLeft });
       if (name === 'confirm_waitlist') return r.fulfill(confirmReply);
       return r.fulfill({ status: 404, json: {} });
     });
@@ -57,7 +56,9 @@ const API = 'https://ridentrack-test.supabase.co';
     const home = page.locator('#waitlist');
     await home.getByRole('heading', { name: 'First 10 get Pro free.' }).waitFor();
     await home.getByText('the first 10 people get Pro free for 3 months').waitFor();
-    await home.getByText('3 of 10 free Pro places left').waitFor();
+    // How many free places are left is never shown.
+    assert.equal(await page.getByText(/free Pro places (left|are taken)/).count(), 0, 'no places-left counter');
+    assert.equal(calls.filter(c => c.name === 'waitlist_places_left').length, 0, 'places left is not fetched');
     await home.getByLabel('Email').fill('not-an-email');
     await home.getByRole('button', { name: 'Join the waitlist' }).click();
     await home.getByRole('alert').filter({ hasText: 'Enter a valid email address.' }).waitFor();
@@ -73,11 +74,9 @@ const API = 'https://ridentrack-test.supabase.co';
     assert.equal(join.apikey, 'test-only-placeholder', 'uses the public key only');
     await page.screenshot({ path: 'test-results/marketing/waitlist-joined-360.png' });
 
-    // /waitlist page: offer full, server error message, then a normal signup.
-    placesLeft = 0;
+    // /waitlist page: server error message, then a normal signup.
     joinReply = { status: 400, json: { error: 'Enter a valid email address.' } };
     await page.goto(origin + '/waitlist');
-    await page.getByText('All 10 free Pro places are taken').waitFor();
     await page.getByText('The first 10 people on the list get Pro free for 3 months.').waitFor();
     assert.match(await page.locator('meta[name="description"]').getAttribute('content'), /first 10 people get Pro free for 3 months/);
     await page.getByLabel('Email').fill('odd@example.test');
@@ -142,12 +141,12 @@ const API = 'https://ridentrack-test.supabase.co';
     await page.getByRole('alert').filter({ hasText: 'This link doesn’t work.' }).waitFor();
     assert.equal(calls.filter(c => c.name === 'confirm_waitlist').length, confirmCalls, 'a malformed token is not sent');
 
-    // Without the places count (API down), the form still works.
+    // With the API down, the form still loads and says so plainly.
     await context.unroute(API + '/rest/v1/rpc/**');
     await context.route(API + '/**', r => r.abort());
     await page.goto(origin + '/waitlist');
     await page.getByRole('button', { name: 'Join the waitlist' }).waitFor();
-    assert.equal(await page.getByText(/free Pro places/).count(), 0, 'no count shown when it can’t be read');
+    assert.equal(await page.getByText(/free Pro places/).count(), 0, 'no places count shown');
     await page.getByLabel('Email').fill('offline@example.test');
     await page.getByRole('button', { name: 'Join the waitlist' }).click();
     await page.getByRole('alert').filter({ hasText: 'No connection.' }).waitFor();
