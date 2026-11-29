@@ -20,6 +20,10 @@
   --color-live: #6fd3a0;
   --color-danger: #ff7a6b;
   --color-map: #0c0c0e;
+  /* Indian highway milestone: yellow cap (national highway), white stone. */
+  --color-milestone-cap: #f2c230;
+  --color-milestone: #f4f3ef;
+  --color-on-milestone: #121214;
 
   --font-display: var(--font-fraunces), Georgia, serif;
   --font-sans: var(--font-source-sans), system-ui, sans-serif;
@@ -112,9 +116,10 @@ body {
 .journey-stop:last-child .journey-svg { height: calc(100% + 1rem - 14px); }
 .journey-road { fill: none; stroke: var(--color-line2); stroke-width: 8; stroke-linecap: round; }
 .journey-ink { fill: none; stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1; transition: stroke-dashoffset .12s linear; }
-.journey-dot { position: absolute; left: 50%; top: 0; z-index: 1; display: flex; width: 30px; height: 30px; transform: translateX(-50%); align-items: center; justify-content: center; border-radius: 999px; background: var(--color-raise); color: var(--color-muted); box-shadow: 0 0 0 4px var(--color-bg); font: 700 11px/1 var(--font-mono); transition: background-color .3s, color .3s; }
-.journey-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--color-accent); opacity: 0; pointer-events: none; }
-.is-reached .journey-dot { background: var(--color-accent); color: var(--color-on-accent); }
+/* Each stop is a small highway milestone: grey until the road reaches it, then yellow and white. */
+.journey-dot { position: absolute; left: 50%; top: -4px; z-index: 1; display: flex; width: 30px; height: 40px; padding-bottom: 7px; transform: translateX(-50%); align-items: flex-end; justify-content: center; border-radius: 15px 15px 3px 3px; background: linear-gradient(180deg, var(--color-line2) 0 42%, var(--color-raise) 42%); color: var(--color-muted); box-shadow: 0 0 0 4px var(--color-bg); font: 700 11px/1 var(--font-mono); transition: color .3s; }
+.journey-dot::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid var(--color-milestone-cap); opacity: 0; pointer-events: none; }
+.is-reached .journey-dot { background: linear-gradient(180deg, var(--color-milestone-cap) 0 42%, var(--color-milestone) 42%); color: var(--color-on-milestone); }
 .is-reached .journey-dot::after { animation: ring 2.4s ease-out infinite; }
 .journey-body { grid-column: 2; grid-row: 1; padding-top: 2px; }
 @media (min-width: 768px) {
@@ -161,6 +166,9 @@ body {
 }
 .scene-tag { white-space: nowrap; border-radius: 3px; border: 1px solid var(--color-line2); background: rgba(18, 18, 20, .92); padding: 5px 9px; font: 600 12px/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: var(--color-fg); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
 .scene-tag-accent { color: var(--color-accent); border-color: color-mix(in srgb, var(--color-accent) 50%, transparent); }
+.scene-sub { margin-left: .6em; color: var(--color-muted); font-weight: 500; }
+.scene-caption { position: absolute; left: 50%; bottom: 0; z-index: 2; margin: 0; transform: translateX(-50%); white-space: nowrap; border: 1px solid var(--color-line2); border-radius: 3px; background: rgba(18, 18, 20, .92); padding: 6px 10px; font: 600 11px/1 var(--font-mono); letter-spacing: .12em; text-transform: uppercase; color: var(--color-fg); }
+.scene-caption span { margin-left: .8em; color: var(--color-muted); font-weight: 500; }
 .scene-tag-live { color: var(--color-live); border-color: color-mix(in srgb, var(--color-live) 45%, transparent); }
 .scene-stem { width: 1px; height: 34px; background: linear-gradient(180deg, var(--color-line2), transparent); }
 .scene-rider { offset-rotate: 0deg; offset-anchor: 0 0; animation: ride 22s linear infinite; }
@@ -171,9 +179,17 @@ body {
 @keyframes drift { from { --drift: -5deg; } to { --drift: 5deg; } }
 /* The slow sway re-styles the scene every frame, so it only runs on larger screens. */
 @media (max-width: 1023px) { .scene-plane { animation: none; } }
-@media (max-width: 639px) { .scene-tag { font-size: 19px; padding: 7px 12px; } .scene-stem { height: 48px; } }
+/* Phones show fewer, larger labels: the in-between passes and altitudes drop out. */
+@media (max-width: 639px) { .scene-tag { font-size: 19px; padding: 7px 12px; } .scene-stem { height: 48px; } .scene-at-minor .scene-bb, .scene-sub { display: none; } }
 @media (min-width: 640px) { .scene { height: 440px; } .scene-tilt { transform: scale(.7); } }
-@media (min-width: 1024px) { .scene { height: 500px; overflow: visible; } .scene-tilt { transform: scale(.78) translateX(30px); } }
+@media (min-width: 1024px) { .scene { height: 500px; overflow: visible; } .scene-tilt { transform: scale(.78) translateX(30px); } .scene-caption { left: auto; right: 0; transform: none; } }
+
+/* Strip of well-known Indian riding routes under the hero. */
+.routes-row { scrollbar-width: thin; }
+.routes-row:focus-visible { outline-offset: 4px; }
+.route-card { display: flex; flex-direction: column; gap: .35rem; padding: 1rem; }
+.route-card svg { width: 100%; max-width: 120px; height: 28px; overflow: visible; }
+.route-card path { fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Paper grain over the whole page, so large black areas read as a surface. */
 .grain { overflow-x: clip; }

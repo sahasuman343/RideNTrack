@@ -11,7 +11,7 @@ const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js', { paths
 const origin = 'http://127.0.0.1:3000';
 const WIDTHS = [360, 768, 1440];
 const PAGES = [
-  { path: '/', name: 'home', heading: 'Plan the road. Ride it together.' },
+  { path: '/', name: 'home', heading: 'From the Sunday breakfast ride to Tanglang La.' },
   { path: '/features', name: 'features', heading: 'Built for the group, not just the rider.' },
   { path: '/privacy-and-location', name: 'privacy-and-location', heading: 'Your position, on your terms.' },
   { path: '/faq', name: 'faq', heading: 'Questions riders ask.' },

@@ -4,6 +4,15 @@ import Link from 'next/link';
 import RouteJourney, { type JourneyStop } from '@/components/route-journey';
 import HeroScene from '@/components/hero-scene';
 
+/** Routes riders in India plan together; the squiggle is each road's rough shape. */
+const ROUTES = [
+  { name: 'Manali to Leh', via: 'Atal Tunnel, Sarchu, Tanglang La', d: 'M2 24 C 30 22, 40 6, 62 12 S 100 4, 118 3' },
+  { name: 'Spiti circuit', via: 'Shimla, Kaza, Kunzum La, Manali', d: 'M2 22 C 28 4, 48 26, 70 12 S 100 4, 118 8' },
+  { name: 'Konkan coast', via: 'Mumbai to Goa on NH 66', d: 'M2 3 C 12 10, 10 15, 22 17 S 40 20, 52 22 S 92 24, 118 25' },
+  { name: 'Western Ghats', via: 'Agumbe and the hairpin ghats', d: 'M2 24 L12 5 L20 22 L28 5 L36 22 L44 5 L52 22 L118 14' },
+  { name: 'Road to Tawang', via: 'Guwahati, Bomdila, Sela Pass', d: 'M2 25 C 30 20, 40 8, 60 14 S 96 2, 118 4' },
+];
+
 const STOPS: JourneyStop[] = [
   {
     id: 'plan', marker: '01', title: 'Plan it on the big screen', tags: ['Route', 'Days', 'Fuel plan', 'Sunset check'],
@@ -22,7 +31,7 @@ const STOPS: JourneyStop[] = [
   {
     id: 'deadzone', marker: '03', title: 'Keep going through dead zones', tags: ['Offline queue', 'Last seen'],
     body: <>
-      <p>Mountain passes lose signal. The phone keeps recording your position and sends it once the network is back, so the trail has no gaps.</p>
+      <p>Passes in Spiti and Ladakh lose signal for hours. The phone keeps recording your position and sends it once the network is back, so the trail has no gaps.</p>
       <p>Riders out of coverage show as “last seen” with the time, instead of vanishing from the map.</p>
     </>,
   },
@@ -43,7 +52,7 @@ const STOPS: JourneyStop[] = [
   {
     id: 'after', marker: '06', title: 'Settle up and remember it', tags: ['Expenses', 'Journal', 'GPX'],
     body: <>
-      <p>Log fuel, food and stays as you go, split equally or your own way. At the end, rideNtrack works out the fewest payments that square everyone up.</p>
+      <p>Log fuel, food and stays in rupees as you go, split equally or your own way. At the end, rideNtrack works out the fewest payments that square everyone up.</p>
       <p>Keep a ride journal, see your lifetime kilometres, and export the route and your recorded track as GPX.</p>
     </>,
   },
@@ -54,21 +63,34 @@ export default function Home() {
     <main>
       <section className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 pb-6 pt-8 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-0 lg:pt-10">
         <div className="relative z-10">
-          <p className="eyebrow-label flex items-center gap-2"><span className="inline-block h-1.5 w-1.5 rounded-full bg-live shadow-[0_0_10px_2px_rgba(111,211,160,.6)]" />Group motorcycle rides</p>
-          <h1 className="display mt-4 text-5xl sm:text-7xl">Plan the road. Ride it <em>together.</em></h1>
-          <p className="mt-6 max-w-xl text-lg text-muted">rideNtrack keeps a riding group on one route and one map, from the first planning chat to the last kilometre home.</p>
+          <p className="eyebrow-label flex items-center gap-2"><span className="inline-block h-1.5 w-1.5 rounded-full bg-live shadow-[0_0_10px_2px_rgba(111,211,160,.6)]" />Group rides on Indian roads</p>
+          <h1 className="display mt-4 text-5xl sm:text-7xl">From the Sunday breakfast ride to <em>Tanglang La.</em></h1>
+          <p className="mt-6 max-w-xl text-lg text-muted">rideNtrack keeps your riding group on one route and one map, from the first WhatsApp planning chat to the last kilometre home.</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/register" className="btn btn-primary px-5 py-3">Create a free account</Link>
             <Link href="/features" className="btn btn-ghost px-5 py-3">See what it does</Link>
           </div>
           <ul className="mt-8 flex flex-wrap gap-2" aria-label="Kinds of stop you can plan">
-            {['Fuel', 'Chai', 'Viewpoint', 'Mechanic', 'Regroup', 'Stay'].map(t => <li key={t} className="chip">{t}</li>)}
+            {['Fuel', 'Chai', 'Dhaba', 'Mechanic', 'Regroup', 'Homestay'].map(t => <li key={t} className="chip">{t}</li>)}
           </ul>
         </div>
         <HeroScene />
       </section>
 
-      <section aria-labelledby="journey-heading" className="mx-auto max-w-6xl px-4 pt-10 sm:px-8">
+      <section aria-labelledby="routes-heading" className="mx-auto max-w-6xl px-4 pt-6 sm:px-8">
+        <h2 id="routes-heading" className="eyebrow-label mb-4">Routes your group already talks about</h2>
+        <ul tabIndex={0} aria-labelledby="routes-heading" className="routes-row flex snap-x gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
+          {ROUTES.map(r => (
+            <li key={r.name} className="panel route-card w-52 shrink-0 snap-start lg:w-auto">
+              <svg viewBox="0 0 120 28" aria-hidden><path d={r.d} /></svg>
+              <span className="font-display text-lg font-semibold">{r.name}</span>
+              <span className="text-sm text-muted">{r.via}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section aria-labelledby="journey-heading" className="mx-auto max-w-6xl px-4 pt-16 sm:px-8">
         <h2 id="journey-heading" className="eyebrow-label mb-10 md:text-center">One trip, start to finish</h2>
         <RouteJourney stops={STOPS} label="How a trip works in rideNtrack" />
       </section>
