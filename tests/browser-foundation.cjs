@@ -87,7 +87,7 @@ async function noSidewaysScroll(page, label) {
 
     // Every screen at three widths: renders, no sideways scroll, screenshot for review.
     const screens = [
-      { path: '/', heading: 'From the Sunday breakfast ride to Tanglang La.', auth: false },
+      { path: '/', heading: 'One group, one road. Ride it together.', auth: false },
       { path: '/download', heading: 'The ride happens on your phone.', auth: false },
       { path: '/login', heading: 'Sign in', auth: false },
       { path: '/register', heading: 'Create your account', auth: false },

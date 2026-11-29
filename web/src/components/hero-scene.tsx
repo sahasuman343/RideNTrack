@@ -3,9 +3,8 @@ import SceneTilt from './scene-tilt';
 /**
  * The home hero: a slab of terrain seen at an angle, built from stacked
  * contour layers in plain CSS 3D (no WebGL, so it costs phones almost
- * nothing). The route is the Manali to Leh highway over its high passes, and
- * two riders, the lead and the sweep, travel along it. Decorative only,
- * hidden from screen readers.
+ * nothing). The group's route winds round the hill and two riders, the lead
+ * and the sweep, travel along it. Decorative only, hidden from screen readers.
  */
 const SIZE = 600;
 export const ROUTE = 'M40 560 C 110 520, 150 440, 130 370 S 110 240, 190 200 S 320 140, 400 180 S 530 260, 545 170 S 520 70, 575 35';
@@ -34,13 +33,10 @@ const LAYERS = HILLS.flatMap(h => Array.from({ length: h.layers }, (_, i) => ({
   key: `${h.cx}-${i}`,
 })));
 
-/** Real stops on the Manali to Leh highway, in riding order. */
-const PINS: { x: number; y: number; label: string; sub?: string; tone: 'fg' | 'accent'; minor?: boolean }[] = [
-  { x: 130, y: 370, label: 'Fuel · Tandi', tone: 'accent' },
-  { x: 190, y: 200, label: 'Baralacha La', sub: '4,890 m', tone: 'fg', minor: true },
-  { x: 400, y: 180, label: 'Sarchu · Stay', tone: 'fg', minor: true },
-  { x: 545, y: 170, label: 'Tanglang La', sub: '5,328 m', tone: 'fg' },
-  { x: 575, y: 35, label: 'Leh', tone: 'fg' },
+const PINS = [
+  { x: 190, y: 200, label: 'Regroup', tone: 'fg' },
+  { x: 400, y: 180, label: 'Fuel', tone: 'accent' },
+  { x: 575, y: 35, label: 'Stay', tone: 'fg' },
 ];
 
 export default function HeroScene() {
@@ -67,9 +63,9 @@ export default function HeroScene() {
             <path d={ROUTE} pathLength={1} className="scene-ink" />
           </svg>
           {PINS.map(p => (
-            <div key={p.label} className={'scene-at' + (p.minor ? ' scene-at-minor' : '')} style={{ left: p.x, top: p.y }}>
+            <div key={p.label} className="scene-at" style={{ left: p.x, top: p.y }}>
               <span className={'scene-ring scene-ring-' + p.tone} />
-              <span className="scene-bb"><span className={'scene-tag scene-tag-' + p.tone}>{p.label}{p.sub && <span className="scene-sub">{p.sub}</span>}</span><span className="scene-stem" /></span>
+              <span className="scene-bb"><span className={'scene-tag scene-tag-' + p.tone}>{p.label}</span><span className="scene-stem" /></span>
             </div>
           ))}
           {[{ label: 'Lead', cls: 'scene-rider-lead' }, { label: 'Sweep', cls: 'scene-rider-sweep' }].map(r => (
@@ -80,7 +76,6 @@ export default function HeroScene() {
           ))}
         </div>
       </SceneTilt>
-      <p className="scene-caption">Manali → Leh <span>428 km · 2 days · 6 riders</span></p>
     </div>
   );
 }

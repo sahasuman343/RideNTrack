@@ -11,7 +11,7 @@ const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js', { paths
 const origin = 'http://127.0.0.1:3000';
 const WIDTHS = [360, 768, 1440];
 const PAGES = [
-  { path: '/', name: 'home', heading: 'From the Sunday breakfast ride to Tanglang La.' },
+  { path: '/', name: 'home', heading: 'One group, one road. Ride it together.' },
   { path: '/features', name: 'features', heading: 'Built for the group, not just the rider.' },
   { path: '/privacy-and-location', name: 'privacy-and-location', heading: 'Your position, on your terms.' },
   { path: '/faq', name: 'faq', heading: 'Questions riders ask.' },
@@ -70,8 +70,8 @@ const inkOffsets = page => page.$$eval('.journey-ink', els => els.map(e => Numbe
       await page.goto(origin + '/');
       await page.waitForTimeout(100);
       assert.ok((await inkOffsets(page)).every(o => o === 0), 'route fully drawn with reduced motion');
-      assert.equal(await page.locator('.scene[aria-hidden="true"]').count(), 1, '3D hero is decorative');
-      assert.deepEqual(await page.$$eval('.scene-rider, .scene-plane', els => els.map(e => getComputedStyle(e).animationName)), ['none', 'none', 'none'], '3D hero holds still with reduced motion');
+      assert.equal(await page.locator('svg.convoy[aria-hidden="true"]').count(), 1, 'convoy hero is decorative');
+      assert.equal(await page.locator('.convoy use').count(), 5, 'the convoy has five riders');
       await context.close();
     }
 

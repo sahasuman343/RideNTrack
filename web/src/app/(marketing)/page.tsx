@@ -2,22 +2,22 @@ import WaitlistForm from '@/components/waitlist-form';
 import { WAITLIST_OFFER } from '@/lib/site';
 import Link from 'next/link';
 import RouteJourney, { type JourneyStop } from '@/components/route-journey';
-import HeroScene from '@/components/hero-scene';
+import ConvoyScene from '@/components/convoy-scene';
 
-/** Routes riders in India plan together; the squiggle is each road's rough shape. */
-const ROUTES = [
-  { name: 'Manali to Leh', via: 'Atal Tunnel, Sarchu, Tanglang La', d: 'M2 24 C 30 22, 40 6, 62 12 S 100 4, 118 3' },
-  { name: 'Spiti circuit', via: 'Shimla, Kaza, Kunzum La, Manali', d: 'M2 22 C 28 4, 48 26, 70 12 S 100 4, 118 8' },
-  { name: 'Konkan coast', via: 'Mumbai to Goa on NH 66', d: 'M2 3 C 12 10, 10 15, 22 17 S 40 20, 52 22 S 92 24, 118 25' },
-  { name: 'Western Ghats', via: 'Agumbe and the hairpin ghats', d: 'M2 24 L12 5 L20 22 L28 5 L36 22 L44 5 L52 22 L118 14' },
-  { name: 'Road to Tawang', via: 'Guwahati, Bomdila, Sela Pass', d: 'M2 25 C 30 20, 40 8, 60 14 S 96 2, 118 4' },
+/** What makes a group ride in India, shown under the hero. */
+const GROUP_NOTES = [
+  { eyebrow: 'Formation', title: 'Lead, sweep and everyone between', body: 'The same staggered pack your group rides in, drawn live on the map.' },
+  { eyebrow: 'Stops', title: 'Chai, dhaba, puncture shop', body: 'Plan the stops an Indian ride really makes, not just fuel and hotels.' },
+  { eyebrow: 'Home', title: 'Maa can watch the ride', body: 'A family link opens in any browser, with no app and no account.' },
 ];
+
+const FREE_ON_EVERY_RIDE = ['Live map', 'SOS and 112', 'Family link'];
 
 const STOPS: JourneyStop[] = [
   {
     id: 'plan', marker: '01', title: 'Plan it on the big screen', tags: ['Route', 'Days', 'Fuel plan', 'Sunset check'],
     body: <>
-      <p>Pick a start, an end and the stops between: fuel, food, chai breaks, viewpoints, mechanics, meetup points and the night’s stay. rideNtrack works out the road route, the distance and the hours in the saddle, day by day.</p>
+      <p>Pick a start, an end and the stops between: petrol pumps, chai, dhabas, viewpoints, the puncture shop, meetup points and the night’s homestay. rideNtrack works out the road route, the distance and the hours in the saddle, day by day.</p>
       <p>It checks the plan against the smallest tank in the group, so the fuel stops fit the bike with the shortest range, and warns you when a day is likely to finish after sunset.</p>
     </>,
   },
@@ -61,37 +61,35 @@ const STOPS: JourneyStop[] = [
 export default function Home() {
   return (
     <main>
-      <section className="relative mx-auto grid max-w-6xl items-center gap-4 px-4 pb-6 pt-8 sm:px-8 sm:pt-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-0 lg:pt-10">
-        <div className="relative z-10">
-          <p className="eyebrow-label flex items-center gap-2"><span className="inline-block h-1.5 w-1.5 rounded-full bg-live shadow-[0_0_10px_2px_rgba(111,211,160,.6)]" />Group rides on Indian roads</p>
-          <h1 className="display mt-4 text-5xl sm:text-7xl">From the Sunday breakfast ride to <em>Tanglang La.</em></h1>
-          <p className="mt-6 max-w-xl text-lg text-muted">rideNtrack keeps your riding group on one route and one map, from the first WhatsApp planning chat to the last kilometre home.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/register" className="btn btn-primary px-5 py-3">Create a free account</Link>
-            <Link href="/features" className="btn btn-ghost px-5 py-3">See what it does</Link>
+      <section className="convoy-hero">
+        <div className="relative z-10 mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-8 sm:pt-14 lg:pb-[320px] lg:pt-12">
+          <div className="max-w-xl">
+            <p className="eyebrow-label flex items-center gap-2 text-[#c9c7c2]"><span className="inline-block h-1.5 w-1.5 rounded-full bg-live shadow-[0_0_10px_2px_rgba(111,211,160,.6)]" />Group motorcycle rides in India</p>
+            <h1 className="display mt-4 text-5xl sm:text-7xl">One group, one road. Ride it <em>together.</em></h1>
+            <p className="mt-6 max-w-lg text-lg text-[#c9c7c2]">Weekend ride to Lonavala or three weeks in Spiti, rideNtrack keeps the whole group on one route and one map.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link href="/register" className="btn btn-primary px-5 py-3">Create a free account</Link>
+              <Link href="/features" className="btn btn-ghost bg-bg/40 px-5 py-3">See what it does</Link>
+            </div>
           </div>
-          <ul className="mt-8 flex flex-wrap gap-2" aria-label="Kinds of stop you can plan">
-            {['Fuel', 'Chai', 'Dhaba', 'Mechanic', 'Regroup', 'Homestay'].map(t => <li key={t} className="chip">{t}</li>)}
-          </ul>
         </div>
-        <HeroScene />
+        <ConvoyScene />
       </section>
 
-      <section aria-labelledby="routes-heading" className="mx-auto max-w-6xl px-4 pt-6 sm:px-8">
-        <h2 id="routes-heading" className="eyebrow-label mb-4">Routes your group already talks about</h2>
-        <ul tabIndex={0} aria-labelledby="routes-heading" className="routes-row flex snap-x gap-3 overflow-x-auto pb-2 lg:grid lg:grid-cols-5 lg:overflow-visible lg:pb-0">
-          {ROUTES.map(r => (
-            <li key={r.name} className="panel route-card w-52 shrink-0 snap-start lg:w-auto">
-              <svg viewBox="0 0 120 28" aria-hidden><path d={r.d} /></svg>
-              <span className="font-display text-lg font-semibold">{r.name}</span>
-              <span className="text-sm text-muted">{r.via}</span>
+      <section aria-label="Built for group rides in India" className="mx-auto mt-10 max-w-6xl px-4 sm:px-8">
+        <ul className="grid gap-4 md:grid-cols-3">
+          {GROUP_NOTES.map(n => (
+            <li key={n.eyebrow} className="panel p-5">
+              <p className="eyebrow-label text-accent">{n.eyebrow}</p>
+              <h2 className="mt-2 font-display text-xl font-semibold">{n.title}</h2>
+              <p className="mt-2 text-muted">{n.body}</p>
             </li>
           ))}
         </ul>
       </section>
 
-      <section aria-labelledby="journey-heading" className="mx-auto max-w-6xl px-4 pt-16 sm:px-8">
-        <h2 id="journey-heading" className="eyebrow-label mb-10 md:text-center">One trip, start to finish</h2>
+      <section aria-labelledby="journey-heading" className="mx-auto max-w-6xl px-4 pt-20 sm:px-8">
+        <h2 id="journey-heading" className="eyebrow-label mb-10 md:text-center">One trip, milestone by milestone</h2>
         <RouteJourney stops={STOPS} label="How a trip works in rideNtrack" />
       </section>
 
@@ -125,12 +123,18 @@ export default function Home() {
       </section>
 
       <section aria-labelledby="cta-heading" className="mx-auto mt-20 max-w-6xl px-4 sm:px-8">
-        <div className="panel glow-panel flex flex-col items-start gap-6 p-8 sm:p-10 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h2 id="cta-heading" className="display text-3xl sm:text-4xl">Joining a ride is <em>free.</em></h2>
-            <p className="mt-3 max-w-lg text-muted">So are the live map and every safety tool. Organisers planning bigger trips will be able to upgrade in the app.</p>
+        <div className="nh-board">
+          <div className="nh-board-inner flex flex-col items-start gap-6 p-6 sm:p-9 md:flex-row md:items-center md:justify-between">
+            <div className="flex w-full min-w-0 max-w-md flex-col gap-3">
+              <span className="nh-shield self-start">ride<em>n</em>track</span>
+              <h2 id="cta-heading" className="text-3xl font-bold leading-tight sm:text-4xl">Joining a ride is free.</h2>
+              <ul className="flex flex-col gap-1 text-lg font-semibold" aria-label="Free on every ride">
+                {FREE_ON_EVERY_RIDE.map(f => <li key={f} className="flex justify-between gap-4"><span><span aria-hidden>↑ </span>{f}</span><span>Free</span></li>)}
+              </ul>
+              <p className="text-sm opacity-90">Organisers planning bigger trips will be able to upgrade in the app.</p>
+            </div>
+            <Link href="/register" className="nh-board-btn">Create a free account</Link>
           </div>
-          <Link href="/register" className="btn btn-primary shrink-0 px-5 py-3">Create a free account</Link>
         </div>
       </section>
     </main>
