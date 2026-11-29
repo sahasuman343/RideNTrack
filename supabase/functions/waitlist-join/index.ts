@@ -10,7 +10,7 @@ import { clientIp, confirmationEmail, EMAIL_SHAPE, ipHash, RESEND_URL, verifyTur
 const OFFER = { places: 10, months: 3 };
 
 function corsFor(req: Request) {
-  const allowed = (Deno.env.get('WAITLIST_ALLOWED_ORIGINS') ?? 'https://ridentrack.app,https://www.ridentrack.app')
+  const allowed = (Deno.env.get('WAITLIST_ALLOWED_ORIGINS') ?? 'https://www.ridentrack.com,https://ridentrack.com')
     .split(',').map(s => s.trim()).filter(Boolean);
   const origin = req.headers.get('origin') ?? '';
   return {
@@ -59,7 +59,7 @@ Deno.serve(async req => {
 
   const confirmToken = (data as { token?: string | null } | null)?.token;
   if (confirmToken) {
-    const site = Deno.env.get('WAITLIST_SITE_URL') ?? 'https://ridentrack.app';
+    const site = Deno.env.get('WAITLIST_SITE_URL') ?? 'https://www.ridentrack.com';
     const { link: _link, ...message } = confirmationEmail({ to: email, from, siteUrl: site, token: confirmToken, ...OFFER });
     const sent = await fetch(RESEND_URL, {
       method: 'POST',

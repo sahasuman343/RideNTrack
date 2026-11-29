@@ -17,7 +17,7 @@ import { Button, Icon, Skeleton } from '../../src/components/ui';
 import { SeriesSheet } from '../../src/components/club/SeriesSheet';
 import { ClubPlanCard } from '../../src/components/club/ClubPlanCard';
 
-const WEB_BASE = process.env.EXPO_PUBLIC_WEB_URL || 'https://ridentrack.app';
+const WEB_BASE = process.env.EXPO_PUBLIC_WEB_URL || 'https://www.ridentrack.com';
 
 function shortDate(iso: string | null) {
   if (!iso) return 'Date to be set';

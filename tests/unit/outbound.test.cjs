@@ -18,7 +18,7 @@ test('phone numbers normalise to E.164 without guessing', () => {
 test('templates render fixed DLT text with clipped variables', () => {
   const text = outbound.renderTemplate('sos_alert', { rider: 'Asha', ride: 'Manali to Leh', maps: 'https://maps.google.com/?q=32.1,77.2' });
   assert.equal(text, 'EMERGENCY: Asha on Manali to Leh needs help. Location: https://maps.google.com/?q=32.1,77.2 - RideNTrack');
-  const vars = outbound.templateVars('family_ride_started', { rider: 'A very long rider name that goes on and on', ride: 'x', link: 'https://ridentrack.app/track/abc' });
+  const vars = outbound.templateVars('family_ride_started', { rider: 'A very long rider name that goes on and on', ride: 'x', link: 'https://www.ridentrack.com/track/abc' });
   assert.equal(vars[0].length, 30);
   assert.ok(vars[0].endsWith('…'));
   for (const [name, spec] of Object.entries(outbound.TEMPLATES)) {

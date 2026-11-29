@@ -15,7 +15,7 @@ export default function PrivacyPolicyPage() {
       <article className="prose-page">
         <LegalHeader eyebrow="Legal" title="Privacy policy" />
 
-        <p>This policy covers the rideNtrack app for Android and iPhone and the website at ridentrack.app, run by <Operator />. For a short, plain-language version about location, see <Link href="/privacy-and-location">location and privacy</Link>.</p>
+        <p>This policy covers the rideNtrack app for Android and iPhone and the website at ridentrack.com, run by <Operator />. For a short, plain-language version about location, see <Link href="/privacy-and-location">location and privacy</Link>.</p>
 
         <h2>What we collect</h2>
         <h3>Your account</h3>
