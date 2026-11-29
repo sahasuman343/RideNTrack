@@ -1,12 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { WAITLIST_OFFER } from '@/lib/site';
 
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
 
-type State = 'loading' | 'ready' | 'checking' | 'early' | 'confirmed' | 'expired' | 'invalid' | 'error';
+type State = 'loading' | 'ready' | 'checking' | 'confirmed' | 'expired' | 'invalid' | 'error';
 
 /**
  * Opens the link from the confirmation email. Loading the page changes nothing:
@@ -34,8 +33,8 @@ export default function ConfirmWaitlist() {
       body: JSON.stringify({ p_token: token }),
     })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((r: { status?: string; early?: boolean }) => {
-        if (r.status === 'confirmed') setState(r.early ? 'early' : 'confirmed');
+      .then((r: { status?: string }) => {
+        if (r.status === 'confirmed') setState('confirmed');
         else setState(r.status === 'expired' ? 'expired' : 'invalid');
       })
       .catch(() => setState('error'));
@@ -52,8 +51,7 @@ export default function ConfirmWaitlist() {
       </div>
     );
   }
-  if (state === 'early') return <p role="status" className="notice"><strong className="text-accent">You’re one of the first {WAITLIST_OFFER.places}.</strong> Your email is confirmed, and Pro is yours free for {WAITLIST_OFFER.months} months when the app launches.</p>;
-  if (state === 'confirmed') return <p role="status" className="notice"><strong className="text-fg">You’re on the list.</strong> Your email is confirmed. We’ll write when the app launches.</p>;
+  if (state === 'confirmed') return <p role="status" className="notice"><strong className="text-fg">You’re on the list.</strong> Your email is confirmed, and you’ll get early access to the app before it launches. We’ll write when it’s ready for you.</p>;
   return (
     <div className="space-y-4">
       <p role="alert" className="notice notice-error">

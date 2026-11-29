@@ -39,19 +39,19 @@ export async function verifyTurnstile(token: string, secret: string, ip: string 
 }
 
 /** The confirmation email. Plain words, one link. */
-export function confirmationEmail(input: { to: string; from: string; siteUrl: string; token: string; places: number; months: number }) {
+export function confirmationEmail(input: { to: string; from: string; siteUrl: string; token: string }) {
   const link = `${input.siteUrl.replace(/\/+$/, '')}/waitlist/confirm?token=${encodeURIComponent(input.token)}`;
   const text = [
     'Confirm your place on the rideNtrack waitlist:',
     '',
     link,
     '',
-    `The first ${input.places} people to confirm get Pro free for ${input.months} months when the app launches.`,
+    'Everyone who confirms gets early access to the app before it launches.',
     'The link works for 7 days. If you didn’t ask to join, ignore this email and nothing happens.',
   ].join('\n');
   const html = `<p>Confirm your place on the rideNtrack waitlist:</p>`
     + `<p><a href="${link}">Confirm my email</a></p>`
-    + `<p>The first ${input.places} people to confirm get Pro free for ${input.months} months when the app launches.</p>`
+    + `<p>Everyone who confirms gets early access to the app before it launches.</p>`
     + `<p>The link works for 7 days. If you didn’t ask to join, ignore this email and nothing happens.</p>`;
   return { from: input.from, to: [input.to], subject: 'Confirm your rideNtrack waitlist place', text, html, link };
 }

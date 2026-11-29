@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
-import { SUPPORT_EMAIL, WAITLIST_OFFER } from '@/lib/site';
+import { SUPPORT_EMAIL } from '@/lib/site';
 
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || '';
@@ -92,7 +92,7 @@ export default function WaitlistForm({ headingId }: { headingId?: string }) {
   if (done) {
     return (
       <div role="status" className="notice">
-        <p><strong className="text-fg">Check your email.</strong> We sent a link to {done.email}. Open it to confirm your place. The first {WAITLIST_OFFER.places} people to confirm get Pro free for {WAITLIST_OFFER.months} months.</p>
+        <p><strong className="text-fg">Check your email.</strong> We sent a link to {done.email}. Open it to confirm your place and get early access to the app.</p>
       </div>
     );
   }

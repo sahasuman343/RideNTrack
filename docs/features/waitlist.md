@@ -1,7 +1,9 @@
 # Website waitlist
 
 The form on the home page and `/waitlist` lets anyone join the launch waitlist.
-The first 10 people who **confirm their email** get Pro free for 3 months.
+Everyone who **confirms their email** gets early access to the app before it launches.
+(An earlier offer of free Pro for the first 10 was dropped; the database still
+returns `early` for the first 10 confirmations, but no page or email uses it.)
 
 ## How it works
 
@@ -63,4 +65,4 @@ SELECT position, email, name, created_at, confirmed_at
  ORDER BY confirmed_at, position;
 ```
 
-The first 10 rows are the launch offer.
+Send early-access invites in this order.

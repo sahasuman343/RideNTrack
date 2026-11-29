@@ -68,8 +68,10 @@ const API = 'https://ridentrack-test.supabase.co';
 
     // Home page form.
     const home = page.locator('#waitlist');
-    await home.getByRole('heading', { name: 'First 10 get Pro free.' }).waitFor();
-    await home.getByText('the first 10 people get Pro free for 3 months').waitFor();
+    await home.getByRole('heading', { name: 'Get the app early.' }).waitFor();
+    await home.getByText('get early access to the app before it launches').waitFor();
+    // The offer is early access; free Pro is no longer promised anywhere.
+    assert.equal(await page.getByText(/Pro free|free Pro|first 10/i).count(), 0, 'no free Pro offer on the home page');
     // How many free places are left is never shown.
     assert.equal(await page.getByText(/free Pro places (left|are taken)/).count(), 0, 'no places-left counter');
     assert.equal(calls.filter(c => c.name === 'waitlist_places_left').length, 0, 'places left is not fetched');
@@ -82,7 +84,7 @@ const API = 'https://ridentrack-test.supabase.co';
     await home.getByLabel('Name (optional)').fill('Asha');
     await home.getByRole('button', { name: 'Join the waitlist' }).click();
     await home.getByRole('status').filter({ hasText: 'Check your email.' }).waitFor();
-    await home.getByText('The first 10 people to confirm get Pro free for 3 months.').waitFor();
+    await home.getByText('Open it to confirm your place and get early access to the app.').waitFor();
     const join = calls.find(c => c.name === 'waitlist-join');
     assert.deepEqual(join.body, { email: 'rider@example.test', name: 'Asha', turnstile_token: 'test-turnstile-token' });
     assert.equal(join.apikey, 'test-only-placeholder', 'uses the public key only');
@@ -91,8 +93,9 @@ const API = 'https://ridentrack-test.supabase.co';
     // /waitlist page: server error message, then a normal signup.
     joinReply = { status: 400, json: { error: 'Enter a valid email address.' } };
     await page.goto(origin + '/waitlist');
-    await page.getByText('The first 10 people on the list get Pro free for 3 months.').waitFor();
-    assert.match(await page.locator('meta[name="description"]').getAttribute('content'), /first 10 people get Pro free for 3 months/);
+    await page.getByText('Join the waitlist to get early access to the app before it launches.').waitFor();
+    assert.match(await page.locator('meta[name="description"]').getAttribute('content'), /get early access to the app/);
+    assert.equal(await page.getByText(/Pro free|free Pro|first 10/i).count(), 0, 'no free Pro offer on /waitlist');
     await page.getByLabel('Email').fill('odd@example.test');
     await page.getByRole('button', { name: 'Join the waitlist' }).click();
     await page.getByRole('alert').filter({ hasText: 'Enter a valid email address.' }).waitFor();
@@ -139,13 +142,15 @@ const API = 'https://ridentrack-test.supabase.co';
     assert.equal(calls.filter(c => c.name === 'confirm_waitlist').length, confirmsBefore, 'opening the link must not confirm');
     assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'noindex, nofollow');
     await confirmBtn().click();
-    await page.getByRole('status').filter({ hasText: 'You’re one of the first 10.' }).waitFor();
+    // Early or not, every confirmed rider gets the same early-access message.
+    await page.getByRole('status').filter({ hasText: 'you’ll get early access to the app' }).waitFor();
+    assert.equal(await page.getByText(/first 10|Pro free|free Pro/i).count(), 0, 'no free Pro promise after confirming');
     assert.deepEqual(calls.filter(c => c.name === 'confirm_waitlist').pop().body, { p_token: token });
     await page.screenshot({ path: 'test-results/marketing/waitlist-confirmed-360.png' });
     confirmReply = { status: 200, json: { status: 'confirmed', early: false } };
     await page.goto(origin + '/waitlist/confirm?token=' + token);
     await confirmBtn().click();
-    await page.getByRole('status').filter({ hasText: 'You’re on the list.' }).waitFor();
+    await page.getByRole('status').filter({ hasText: 'You’re on the list.' }).filter({ hasText: 'early access' }).waitFor();
     confirmReply = { status: 200, json: { status: 'expired' } };
     await page.goto(origin + '/waitlist/confirm?token=' + token);
     await confirmBtn().click();

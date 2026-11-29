@@ -31,8 +31,6 @@ export function realDate(iso: string | null): string | null {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : null;
 }
 
-/** Launch offer for the waitlist. The database function waitlist_offer_places() holds the same count. */
-export const WAITLIST_OFFER = { places: 10, months: 3 } as const;
 
 export const MARKETING_NAV = [
   { href: '/features', label: 'Features' },
