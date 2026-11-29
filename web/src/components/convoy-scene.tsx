@@ -98,27 +98,30 @@ export default function ConvoyScene() {
       </Layer>
 
       <Layer depth={4}>
-        {/* Green NH 3 direction board on two posts. */}
-        <rect x="1190" y="440" width="7" height="180" fill="#0a0708" />
-        <rect x="1383" y="440" width="7" height="180" fill="#0a0708" />
-        <rect x="1166" y="300" width="248" height="150" rx="7" className="convoy-board" />
-        <rect x="1182" y="314" width="58" height="26" rx="4" fill="#f4f3ef" />
-        <g className="convoy-board-text">
-          <text x="1211" y="333" textAnchor="middle" fill="#111" fontSize="15">NH 3</text>
-          <text x="1398" y="333" textAnchor="end" fontSize="13" opacity=".85">km</text>
-          {BOARD.map((b, i) => (
-            <g key={b.place} fontSize="19">
-              <text x="1182" y={372 + i * 30}>↑ {b.place}</text>
-              <text x="1398" y={372 + i * 30} textAnchor="end">{b.km}</text>
-            </g>
-          ))}
+        {/* The roadside group (board, chai stall, regroup tag) moves in a little on wide screens; see .convoy-roadside. */}
+        <g className="convoy-roadside">
+          {/* Green NH 3 direction board on two posts. */}
+          <rect x="1190" y="440" width="7" height="180" fill="#0a0708" />
+          <rect x="1383" y="440" width="7" height="180" fill="#0a0708" />
+          <rect x="1166" y="300" width="248" height="150" rx="7" className="convoy-board" />
+          <rect x="1182" y="314" width="58" height="26" rx="4" fill="#f4f3ef" />
+          <g className="convoy-board-text">
+            <text x="1211" y="333" textAnchor="middle" fill="#111" fontSize="15">NH 3</text>
+            <text x="1398" y="333" textAnchor="end" fontSize="13" opacity=".85">km</text>
+            {BOARD.map((b, i) => (
+              <g key={b.place} fontSize="19">
+                <text x="1182" y={372 + i * 30}>↑ {b.place}</text>
+                <text x="1398" y={372 + i * 30} textAnchor="end">{b.km}</text>
+              </g>
+            ))}
+          </g>
+          {/* The chai stall under the board. */}
+          <path d="M1250 620 L1250 548 L1330 540 L1330 620 Z" fill="#0a0708" />
+          <path d="M1240 552 L1290 528 L1342 544 Z" fill="#0a0708" />
+          <rect x="1262" y="556" width="44" height="16" fill="#ffb066" opacity=".9" />
+          <text x="1284" y="568" textAnchor="middle" className="convoy-sign">CHAI</text>
+          <Tag x={1218} y={492} w={140} label="REGROUP · 4 KM" tone="accent" />
         </g>
-        {/* The chai stall under the board. */}
-        <path d="M1250 620 L1250 548 L1330 540 L1330 620 Z" fill="#0a0708" />
-        <path d="M1240 552 L1290 528 L1342 544 Z" fill="#0a0708" />
-        <rect x="1262" y="556" width="44" height="16" fill="#ffb066" opacity=".9" />
-        <text x="1284" y="568" textAnchor="middle" className="convoy-sign">CHAI</text>
-        <Tag x={1218} y={492} w={140} label="REGROUP · 4 KM" tone="accent" />
       </Layer>
 
       <Layer depth={5}>
