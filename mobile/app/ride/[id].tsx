@@ -247,7 +247,7 @@ export default function LiveRideScreen() {
   const [route, setRoute] = useState<Ride['route_geometry']>();
   const [routeDeviation, setRouteDeviation] = useState<number | null>(null);
   const [lastArrivedWaypoint, setLastArrivedWaypoint] = useState<string | null>(null);
-  const [upcomingWaypoints, setUpcomingWaypoints] = useState<Array<{ name: string; latitude: number; longitude: number; provider_place_id?: string | null; sequence: number }>>([]);
+  const [upcomingWaypoints, setUpcomingWaypoints] = useState<Array<{ name: string; latitude: number; longitude: number; provider_place_id?: string | null; sequence: number; waypoint_type?: string | null }>>([]);
   const [targetWaypointIndex, setTargetWaypointIndex] = useState(0);
   const nextWaypoint = upcomingWaypoints[targetWaypointIndex] || null;
   const [announcementModal, setAnnouncementModal] = useState(false);
@@ -571,7 +571,7 @@ export default function LiveRideScreen() {
         setRide(current => current ?? (cached.trip as Ride));
         setUpcomingWaypoints(current => current.length ? current : cached.waypoints
           .filter(w => w.waypoint_type !== 'origin')
-          .map(w => ({ name: w.name, latitude: w.latitude, longitude: w.longitude, provider_place_id: w.provider_place_id ?? null, sequence: w.sequence })));
+          .map(w => ({ name: w.name, latitude: w.latitude, longitude: w.longitude, provider_place_id: w.provider_place_id ?? null, sequence: w.sequence, waypoint_type: w.waypoint_type })));
       });
     }, sync.isOnline ? 4000 : 0);
     return () => { cancelled = true; clearTimeout(timer); };
@@ -583,7 +583,7 @@ export default function LiveRideScreen() {
     setTargetWaypointIndex(0);
     void supabase
       .from('trip_waypoints')
-      .select('name,latitude,longitude,provider_place_id,sequence')
+      .select('name,latitude,longitude,provider_place_id,sequence,waypoint_type')
       .eq('ride_id', id)
       .neq('waypoint_type', 'origin')
       .order('sequence', { ascending: true })
@@ -1279,6 +1279,7 @@ export default function LiveRideScreen() {
                 s={s}
                 theme={theme}
                 targetName={nextWaypoint ? nextWaypoint.name : ride.destination || 'Summit Base'}
+                targetType={nextWaypoint ? nextWaypoint.waypoint_type ?? 'stop' : null}
                 distanceToNextStopMeters={distanceToNextStopMeters}
                 distanceCoveredMeters={hudDistanceCovered}
                 currentSpeedKmh={currentSpeedKmh}

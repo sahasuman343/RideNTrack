@@ -1,0 +1,65 @@
+import React, { memo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+import { ROAD_SIGN_COLOURS, type RouteWaypointType } from '@ridentrack/shared';
+import { HighwaySign } from '../ui/HighwaySign';
+
+export interface NhBoardProps {
+  label: string;
+  destination: string;
+  distance: string;
+  type?: RouteWaypointType | string | null;
+}
+
+/**
+ * The next stop as a green highway guide board: white border, white letters,
+ * the stop's blue facility sign on the right. A darker slab behind the face
+ * gives it the thickness of a real metal board without any 3D rendering.
+ */
+export const NhBoard = memo(function NhBoard({ label, destination, distance, type }: NhBoardProps) {
+  return (
+    <View
+      style={styles.wrap}
+      accessible
+      accessibilityLabel={`${label}: ${destination}, ${distance}`}
+    >
+      <View style={styles.edge} />
+      <View style={styles.face}>
+        <View style={styles.inner}>
+          <View style={styles.text}>
+            <View style={styles.chip}><Text style={styles.chipText}>{label}</Text></View>
+            <View style={styles.row}>
+              <Text style={styles.destination} numberOfLines={1}>↑ {destination}</Text>
+              <Text style={styles.distance}>{distance}</Text>
+            </View>
+          </View>
+          {type ? <HighwaySign type={type} size={38} /> : null}
+        </View>
+        <View pointerEvents="none" style={styles.sheen} />
+      </View>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  wrap: { paddingRight: 4, paddingBottom: 5 },
+  edge: {
+    position: 'absolute', left: 4, top: 5, right: 0, bottom: 0,
+    borderRadius: 8, backgroundColor: ROAD_SIGN_COLOURS.guideEdge,
+  },
+  face: {
+    borderRadius: 8, backgroundColor: ROAD_SIGN_COLOURS.guide, padding: 4, overflow: 'hidden',
+    shadowColor: '#000', shadowOpacity: 0.45, shadowRadius: 10, shadowOffset: { width: 0, height: 8 }, elevation: 8,
+  },
+  inner: {
+    borderWidth: 2, borderColor: ROAD_SIGN_COLOURS.face, borderRadius: 5,
+    paddingVertical: 8, paddingHorizontal: 11, flexDirection: 'row', alignItems: 'center', gap: 12,
+  },
+  text: { flex: 1, minWidth: 0, gap: 5 },
+  chip: { alignSelf: 'flex-start', backgroundColor: ROAD_SIGN_COLOURS.face, borderRadius: 3, paddingHorizontal: 6, paddingVertical: 1 },
+  chipText: { color: ROAD_SIGN_COLOURS.ink, fontSize: 11, fontWeight: '900', letterSpacing: 0.6 },
+  row: { flexDirection: 'row', alignItems: 'baseline', gap: 10 },
+  destination: { flex: 1, color: ROAD_SIGN_COLOURS.face, fontSize: 20, fontWeight: '800' },
+  distance: { color: ROAD_SIGN_COLOURS.face, fontSize: 20, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  // Top-light on the metal; flat colour, no gradient dependency.
+  sheen: { position: 'absolute', left: 0, right: 0, top: 0, height: '38%', backgroundColor: 'rgba(255,255,255,0.07)' },
+});

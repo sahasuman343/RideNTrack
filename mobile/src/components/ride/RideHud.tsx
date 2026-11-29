@@ -1,6 +1,7 @@
 import React, { memo } from 'react';
 import { Text, TouchableOpacity, View } from 'react-native';
 import { Icon } from '../ui';
+import { NhBoard } from './NhBoard';
 import type { RidePalette } from '../../theme';
 import type { RideStyles } from './rideStyles';
 
@@ -13,6 +14,8 @@ export interface RideHudProps {
   s: RideStyles;
   theme: RidePalette;
   targetName: string;
+  /** Waypoint type of the next stop, for its highway sign. Null when heading for the destination. */
+  targetType?: string | null;
   distanceToNextStopMeters: number | null;
   distanceCoveredMeters: number;
   currentSpeedKmh: number | string;
@@ -23,26 +26,16 @@ export interface RideHudProps {
  * Hero target, speed, trail and next stop. Memoised and fed throttled values,
  * so it repaints at most once a second however fast GPS fixes arrive.
  */
-export const RideHud = memo(function RideHud({ s, theme, targetName, distanceToNextStopMeters, distanceCoveredMeters, currentSpeedKmh, onOpenStats }: RideHudProps) {
+export const RideHud = memo(function RideHud({ s, theme, targetName, targetType, distanceToNextStopMeters, distanceCoveredMeters, currentSpeedKmh, onOpenStats }: RideHudProps) {
   return (
     <>
-      <View style={s.heroApexSplitRow}>
-        <View style={s.heroApexTargetCol}>
-          <Text style={s.apexSubLabel}>NEXT APEX TARGET</Text>
-          <View style={s.apexTitleRow}>
-            <Icon name="navigate" size="md" color={theme.accent} />
-            <Text style={s.apexTargetTitle} numberOfLines={1}>{targetName}</Text>
-          </View>
-        </View>
-        <View style={s.heroApexDistCol}>
-          <Text style={s.apexSubLabel}>DIST REMAINING</Text>
-          <View style={s.apexDistRow}>
-            <Text style={s.apexDistNumeral}>
-              {distanceToNextStopMeters != null ? (distanceToNextStopMeters / 1000).toFixed(1) : (distanceCoveredMeters / 1000).toFixed(1)}
-            </Text>
-            <Text style={s.apexDistUnit}>KM</Text>
-          </View>
-        </View>
+      <View style={s.nhBoardRow}>
+        <NhBoard
+          label={targetType ? 'NEXT STOP' : 'DESTINATION'}
+          destination={targetName}
+          distance={formatDistance(distanceToNextStopMeters)}
+          type={targetType ?? 'destination'}
+        />
       </View>
 
       <TouchableOpacity activeOpacity={0.88} onPress={onOpenStats} style={s.hudContainer}>

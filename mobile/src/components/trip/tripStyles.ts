@@ -135,8 +135,8 @@ export const makeTripStyles = (c: RidePalette) => StyleSheet.create({
 
   allStopsSection: { marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: c.border },
   waypointRow: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', paddingVertical: 8, borderTopWidth: 1, borderTopColor: c.border },
-  waypointMarker: { width: 24, height: 24, borderRadius: 12, backgroundColor: c.accentSoft, alignItems: 'center', justifyContent: 'center' },
-  waypointMarkerText: { color: c.accent, fontSize: 10, fontWeight: '800' },
+  waypointSign: { width: 32, alignItems: 'center', gap: 3 },
+  waypointMarkerText: { color: c.textMuted, fontSize: 10, fontWeight: '800' },
   waypointType: { color: c.accent, fontSize: 9, fontWeight: '800' },
   waypointName: { color: c.text, fontSize: 13, fontWeight: '700', marginTop: 1 },
 

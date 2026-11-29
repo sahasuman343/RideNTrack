@@ -12,3 +12,4 @@ export * from './FallbackTripCover';
 export * from './Icon';
 export * from './Dialog';
 export * from './SheetModal';
+export * from './HighwaySign';
