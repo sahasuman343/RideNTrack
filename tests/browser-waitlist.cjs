@@ -53,7 +53,13 @@ const API = 'https://ridentrack-test.supabase.co';
       assert.ok(box && box.height <= 36, `${name} button is compact: ${box && box.height}px`);
       assert.ok(Math.abs((box.y + box.height / 2) - (brand.y + brand.height / 2)) < 8, `${name} sits on the wordmark's row`);
     }
+    const signUp = await header.getByRole('link', { name: 'Create account', exact: true }).boundingBox();
+    assert.ok(signUp.height <= 30, `Create account is small on phones: ${signUp.height}px`);
     assert.equal(await header.getByRole('link', { name: 'Join waitlist' }).isVisible(), false, 'waitlist button waits for wide screens');
+    // The hero's main button leads to the waitlist form on the same page.
+    const heroCta = page.locator('main section').first().getByRole('link', { name: 'Join the waitlist' });
+    assert.equal(await heroCta.getAttribute('href'), '#waitlist');
+    assert.equal(await page.locator('main section').first().getByRole('link', { name: /Create a free account/ }).count(), 0, 'no account button in the hero');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'header fits at 360px');
     await page.setViewportSize({ width: 1280, height: 800 });
     const wide = await header.getByRole('link', { name: 'Join waitlist' }).boundingBox();

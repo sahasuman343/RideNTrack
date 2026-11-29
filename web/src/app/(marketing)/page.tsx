@@ -68,7 +68,7 @@ export default function Home() {
             <h1 className="display mt-4 text-5xl sm:text-7xl">One group, one road. Ride it <em>together.</em></h1>
             <p className="mt-6 max-w-lg text-lg text-[#c9c7c2]">Weekend ride to Lonavala or three weeks in Spiti, rideNtrack keeps the whole group on one route and one map.</p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link href="/register" className="btn btn-primary px-5 py-3">Create a free account</Link>
+              <Link href="#waitlist" className="btn btn-primary px-5 py-3">Join the waitlist</Link>
               <Link href="/features" className="btn btn-ghost bg-bg/40 px-5 py-3">See what it does</Link>
             </div>
           </div>
