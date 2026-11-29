@@ -212,16 +212,8 @@ export const makeRideStyles = (c: RidePalette) =>
     sheetHeader: { paddingTop: 8, paddingBottom: 6 },
     handle: { width: 44, height: 5, backgroundColor: c.border, borderRadius: 3, alignSelf: 'center', marginBottom: 10 },
 
-    // Hero Apex Waypoint Split
-    heroApexSplitRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 8 },
-    heroApexTargetCol: { flex: 1, paddingRight: 10 },
-    apexSubLabel: { color: c.muted, fontSize: 10, lineHeight: 14, fontWeight: '800', letterSpacing: 0.8 },
-    apexTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 },
-    apexTargetTitle: { color: c.text, fontSize: 18, fontWeight: '900', textTransform: 'uppercase' },
-    heroApexDistCol: { alignItems: 'flex-end' },
-    apexDistRow: { flexDirection: 'row', alignItems: 'baseline', gap: 2, marginTop: 2 },
-    apexDistNumeral: { color: c.accent, fontSize: 36, fontWeight: '900', letterSpacing: -1 },
-    apexDistUnit: { color: c.accent, fontSize: 14, fontWeight: '800' },
+    // Next stop as a green highway board
+    nhBoardRow: { marginBottom: 10 },
 
     // Secondary Metric HUD Row
     hudContainer: {

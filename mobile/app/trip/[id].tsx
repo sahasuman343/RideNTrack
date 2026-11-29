@@ -68,6 +68,7 @@ import {
   AvatarStack,
   Card,
   FallbackTripCover,
+  HighwaySign,
   Icon,
   IconName,
   LiveDot,
@@ -1932,7 +1933,8 @@ export default function TripWorkspaceScreen() {
                   const assignedDay = days.find(day => day.id === point.trip_day_id);
                   return (
                     <View key={point.id} style={styles.waypointRow}>
-                      <View style={styles.waypointMarker}>
+                      <View style={styles.waypointSign}>
+                        <HighwaySign type={point.waypoint_type} size={32} />
                         <Text style={styles.waypointMarkerText}>{index + 1}</Text>
                       </View>
                       <View style={{ flex: 1 }}>

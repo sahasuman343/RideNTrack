@@ -17,7 +17,7 @@ import { supabase } from '../../../src/lib/supabase';
 import { useAuth } from '../../../src/hooks/useAuth';
 import { useEffectiveTier } from '../../../src/hooks/useEffectiveTier';
 import { useRideTheme, RidePalette, radius, spacing } from '../../../src/theme';
-import { Icon } from '../../../src/components/ui';
+import { HighwaySign, Icon } from '../../../src/components/ui';
 import { WAYPOINT_ICONS } from '../../../src/icons';
 import {
   formatRouteDistance,
@@ -732,7 +732,7 @@ export default function RouteEditorScreen() {
                       <Text style={styles.sequenceText}>{index + 1}</Text>
                     </View>
                     <View style={styles.typeBadge}>
-                      <Icon name={WAYPOINT_ICONS[point.waypoint_type] ?? 'location-outline'} size="xs" color={theme.text} />
+                      <HighwaySign type={point.waypoint_type} size={18} />
                       <Text style={styles.typeBadgeText}>{meta.label.toUpperCase()}</Text>
                     </View>
                     {days.length > 0 && isIntermediate && (

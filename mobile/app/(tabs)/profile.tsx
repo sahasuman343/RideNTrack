@@ -27,6 +27,7 @@ import { SAVED_PLACE_ICONS } from '../../src/icons';
 import { LanguagePicker } from '../../src/components/profile/LanguagePicker';
 import { InviteCard } from '../../src/components/InviteCard';
 import { HeadsetCard } from '../../src/components/profile/HeadsetCard';
+import { MilestonesCard } from '../../src/components/profile/MilestonesCard';
 
 export default function ProfileScreen() {
   const { user, profile, profileError, reloadProfile, signOut, deleteAccount, updateProfile } = useAuth();
@@ -384,6 +385,8 @@ export default function ProfileScreen() {
               <Text style={[styles.telemetryCellSub, { color: theme.tertiary }]}>COMPLETED</Text>
             </View>
           </View>
+
+          {analytics?.total_distance_km != null && <MilestonesCard totalKm={analytics.total_distance_km} theme={theme} />}
 
           {analyticsUnavailable && <TouchableOpacity accessibilityRole="button" onPress={() => void loadAnalytics()}><Text style={styles.hint}>Statistics could not refresh. Tap to retry.</Text></TouchableOpacity>}
           <TouchableOpacity disabled={!profile} accessibilityRole="button" accessibilityLabel="Edit emergency details" onPress={() => openEditor('emergency')} style={styles.iceCard}>

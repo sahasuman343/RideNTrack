@@ -2092,10 +2092,13 @@ test('Live Tracker Ride Mode delivers cockpit HUD, 64dp+ glove targets, calm off
   assert.match(rideSource, /calmOfflineBanner/);
   assert.match(rideSource, /queued, syncing when signal returns/);
 
-  // Next apex waypoint split HUD with distance remaining and current speed
-  assert.match(rideSource, /heroApexSplitRow/);
-  assert.match(rideSource, /NEXT APEX TARGET/);
-  assert.match(rideSource, /DIST REMAINING/);
+  // Next stop as a green highway board with its distance, plus current speed
+  assert.match(rideSource, /<NhBoard/);
+  assert.match(rideSource, /'NEXT STOP' : 'DESTINATION'/);
+  assert.match(rideSource, /targetType=/);
+  // Board colour follows the road: green on highways, blue in the city.
+  assert.match(rideSource, /useNextLegRoad\(/);
+  assert.match(rideSource, /guideBoardColours\(tone\)/);
   assert.match(rideSource, /currentSpeedKmh/);
   assert.match(rideSource, /distanceCoveredMeters/);
 

@@ -13,6 +13,7 @@ import TripPeople, { type RosterRider } from '@/components/trip-people';
 import TripChecklist from '@/components/trip-checklist';
 import TripMoney, { type MoneyRider } from '@/components/trip-money';
 import TripJournal from '@/components/trip-journal';
+import HighwaySign from '@/components/highway-sign';
 
 const TABS = [
   { id: 'plan', label: 'Plan' },
@@ -233,7 +234,8 @@ export default function TripView({ tripId }: { tripId: string | null }) {
             <ol className="mt-4 space-y-2">
               {points.map((p, i) => (
                 <li key={i} className="flex items-center gap-3 rounded border border-line bg-surface px-4 py-3 text-sm">
-                  <span className={'flex h-7 w-7 shrink-0 items-center justify-center rounded-full font-mono text-xs font-bold ' + (p.type === 'origin' || p.type === 'destination' ? 'bg-fg text-bg' : 'bg-accent text-on-accent')}>{p.type === 'origin' ? 'A' : p.type === 'destination' ? 'B' : i}</span>
+                  <span className="w-5 shrink-0 text-right font-mono text-xs text-faint">{p.type === 'origin' ? 'A' : p.type === 'destination' ? 'B' : i}</span>
+                  <HighwaySign type={p.type} size={30} />
                   <span className="min-w-0"><span className="block truncate font-medium">{p.name}</span><span className="text-xs text-muted">{WAYPOINT_META[p.type as RouteWaypointType]?.label ?? 'Stop'}</span></span>
                 </li>
               ))}

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./road-signs.css";
 
 // Fraunces is self-hosted as trimmed static cuts (see src/fonts/README.md): about a third of the bytes of the variable font.
 const frauncesDisplay = localFont({
