@@ -74,6 +74,15 @@ const inkOffsets = page => page.$$eval('.journey-ink', els => els.map(e => Numbe
       assert.equal(await page.locator('.convoy .convoy-layer svg').count(), 7, 'the scene is seven depth layers');
       assert.equal(await page.locator('.convoy use').count(), 5, 'the convoy has five riders');
       assert.deepEqual(await page.locator('.convoy-layer').evaluateAll(ls => [...new Set(ls.map(l => getComputedStyle(l).animationName))]), ['none'], 'hero layers hold still with reduced motion');
+      // The hero copy is centred, and from tablet up the NH 3 board stays inside the header's content width.
+      const heroCentre = await page.locator('h1').evaluate(h => { const r = h.getBoundingClientRect(); return { mid: r.left + r.width / 2, align: getComputedStyle(h).textAlign }; });
+      assert.equal(heroCentre.align, 'center', `hero headline is centred at ${width}px`);
+      assert.ok(Math.abs(heroCentre.mid - page.viewportSize().width / 2) < 2, `hero sits in the middle at ${width}px: ${heroCentre.mid}`);
+      if (width >= 640) {
+        const board = await page.locator('.convoy-board').evaluate(b => b.getBoundingClientRect().toJSON());
+        const content = await page.locator('header').first().evaluate(h => { const r = h.getBoundingClientRect(), cs = getComputedStyle(h); return { left: r.left + parseFloat(cs.paddingLeft), right: r.right - parseFloat(cs.paddingRight) }; });
+        assert.ok(board.right <= content.right + 1, `NH 3 board inside the content width at ${width}px: ${board.right} > ${content.right}`);
+      }
       if (width < 640) {
         // Phones: the riders and their LEAD and SWEEP tags are on the first screen, whole and readable.
         const view = page.viewportSize();
