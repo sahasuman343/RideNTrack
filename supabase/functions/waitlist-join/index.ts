@@ -2,12 +2,10 @@
 // The web form sends the email, an optional name and a Cloudflare Turnstile
 // token. The function checks the token, then calls join_waitlist (service role,
 // rate limited per network) and emails a confirmation link through Resend.
-// A place counts toward the launch offer only once the link is opened.
+// Everyone who confirms gets early access to the app.
 // Setup and secrets: docs/features/waitlist.md
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { clientIp, confirmationEmail, EMAIL_SHAPE, ipHash, RESEND_URL, verifyTurnstile } from '../_shared/waitlist.ts';
-
-const OFFER = { places: 10, months: 3 };
 
 function corsFor(req: Request) {
   const allowed = (Deno.env.get('WAITLIST_ALLOWED_ORIGINS') ?? 'https://www.ridentrack.com,https://ridentrack.com')
@@ -60,7 +58,7 @@ Deno.serve(async req => {
   const confirmToken = (data as { token?: string | null } | null)?.token;
   if (confirmToken) {
     const site = Deno.env.get('WAITLIST_SITE_URL') ?? 'https://www.ridentrack.com';
-    const { link: _link, ...message } = confirmationEmail({ to: email, from, siteUrl: site, token: confirmToken, ...OFFER });
+    const { link: _link, ...message } = confirmationEmail({ to: email, from, siteUrl: site, token: confirmToken });
     const sent = await fetch(RESEND_URL, {
       method: 'POST',
       headers: { authorization: `Bearer ${resendKey}`, 'content-type': 'application/json' },

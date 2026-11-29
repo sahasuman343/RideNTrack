@@ -1,5 +1,4 @@
 import WaitlistForm from '@/components/waitlist-form';
-import { WAITLIST_OFFER } from '@/lib/site';
 import Link from 'next/link';
 import RouteJourney, { type JourneyStop } from '@/components/route-journey';
 import ConvoyScene from '@/components/convoy-scene';
@@ -115,8 +114,8 @@ export default function Home() {
         <div className="panel glow-panel grid gap-8 p-8 sm:p-10 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] md:items-start">
           <div>
             <p className="eyebrow-label">Waitlist</p>
-            <h2 id="waitlist-heading" className="display mt-3 text-3xl sm:text-4xl">First {WAITLIST_OFFER.places} get Pro <em>free.</em></h2>
-            <p className="mt-3 max-w-md text-muted">The phone app is on its way. Join the waitlist and the first {WAITLIST_OFFER.places} people get Pro free for {WAITLIST_OFFER.months} months.</p>
+            <h2 id="waitlist-heading" className="display mt-3 text-3xl sm:text-4xl">Get the app <em>early.</em></h2>
+            <p className="mt-3 max-w-md text-muted">The phone app is on its way. Join the waitlist and get early access to the app before it launches.</p>
           </div>
           <WaitlistForm headingId="waitlist-heading" />
         </div>
