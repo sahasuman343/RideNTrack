@@ -45,7 +45,7 @@ export default function NewClubPage() {
         <div>
           <label htmlFor="c-slug" className="field-label">Club link</label>
           <div className="flex items-center rounded border border-line2 bg-bg pl-3 focus-within:outline focus-within:outline-2 focus-within:outline-accent">
-            <span className="shrink-0 text-sm text-faint">ridentrack.app/club/</span>
+            <span className="shrink-0 text-sm text-faint">ridentrack.com/club/</span>
             <input id="c-slug" className="min-w-0 flex-1 bg-transparent py-2.5 pr-3 font-mono text-sm outline-none" maxLength={40} autoCapitalize="none" autoCorrect="off" spellCheck={false}
               value={finalSlug} aria-invalid={slugBad} aria-describedby="c-slug-hint"
               onChange={e => { setSlugEdited(true); setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '')); }} />

@@ -21,6 +21,6 @@ Flag: `referrals` (on). With it off, no code is shown and nothing is credited.
   (needs `react-native-play-install-referrer` and a dev build). Until then the
   code is carried by opening the link after install, or typed.
 - iOS: attribution needs the link opened after install or the code typed.
-- Set `EXPO_PUBLIC_WEB_URL` if the site is not at https://ridentrack.app.
+- Set `EXPO_PUBLIC_WEB_URL` if the site is not at https://www.ridentrack.com.
 - Decide whether referrals earn anything (for example a free Expedition Pass);
   the data to do it is in `referral_attributions`.

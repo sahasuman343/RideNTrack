@@ -1,9 +1,9 @@
 # Deploying the web app
 
-The Next.js app in `web/` (ride map, family spectator links, trip planner) is not
-deployed by any workflow in this repo yet. The phone app already shares family
-links as `https://ridentrack.app/track/<token>`, so the site needs to live on that
-domain.
+The Next.js app in `web/` (ride map, family spectator links, trip planner) is
+hosted on Vercel at `https://www.ridentrack.com`. The phone app shares family
+links as `https://www.ridentrack.com/track/<token>`, so `www` is the canonical
+address and the apex `ridentrack.com` redirects to it.
 
 Vercel is the simplest host for this monorepo. Repo-side config is already in place:
 
@@ -30,23 +30,24 @@ One-time setup in the Vercel dashboard (about 10 minutes):
    | --- | --- | --- |
    | `NEXT_PUBLIC_SUPABASE_URL` | live project URL | dev project URL (see `dev/dev-environment.md` in project files) |
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | live publishable key | dev publishable key |
-   | `NEXT_PUBLIC_MAPBOX_TOKEN` | `pk.` token restricted to ridentrack.app | `pk.` token `ridentrack` |
+   | `NEXT_PUBLIC_MAPBOX_TOKEN` | `pk.` token restricted to ridentrack.com | `pk.` token `ridentrack` |
    `NEXT_PUBLIC_*` values are baked in at build time, so after changing one,
    redeploy.
 5. Click **Deploy**. Then Settings > **Git** > **Production Branch** = `main`
    (the default). Every other branch and PR gets a preview URL that talks to the
    dev Supabase project; pushes to `dev` give a stable
    `ridentrack-git-dev-<team>.vercel.app` URL.
-6. **Domain:** Settings > **Domains** > add `ridentrack.app` (and `www.ridentrack.app`,
-   redirecting to the apex). At your registrar set the records Vercel shows,
+6. **Domain:** Settings > **Domains** > add `www.ridentrack.com` and `ridentrack.com`,
+   with the apex redirecting to `www`. At your registrar set the records Vercel shows,
    normally `A @ 76.76.21.21` and `CNAME www cname.vercel-dns.com`.
 7. Supabase (live and dev) > **Authentication > URL Configuration**: on live set
-   Site URL `https://ridentrack.app` and add `https://ridentrack.app/**`; on dev add
+   Site URL `https://www.ridentrack.com` and add `https://www.ridentrack.com/**`
+   and `https://ridentrack.com/**`; on dev add
    `https://*-<team>.vercel.app/**` to the redirect URLs.
    Password reset emails send riders to `/reset-password`, which those patterns
    cover. The link only works in the browser that asked for it (PKCE), so the
    app opens the website's `/forgot-password` page in the phone's browser.
-8. Mapbox: create a public token restricted to `https://ridentrack.app`
+8. Mapbox: create a public token restricted to `https://www.ridentrack.com`
    (account.mapbox.com > Tokens > **Create a token** > URL restrictions) and use it
    for Production. Preview can keep the unrestricted `ridentrack` token, since
    preview hostnames change per branch.

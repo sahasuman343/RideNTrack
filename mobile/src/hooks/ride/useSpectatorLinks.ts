@@ -60,7 +60,7 @@ export function useSpectatorLinks(params: {
       track('family_update_sent', { via: 'share_sheet' });
       await Share.share({
         title: `${ride.name} · Follow my ride`,
-        message: `Follow my ride live on RideNTrack: https://ridentrack.app/track/${token}`,
+        message: `Follow my ride live on RideNTrack: https://www.ridentrack.com/track/${token}`,
       });
       return;
     }
@@ -82,7 +82,7 @@ export function useSpectatorLinks(params: {
       setHasActiveSpectatorLink(true);
       await Share.share({
         title: `${ride.name} · Live Family Link`,
-        message: `Track our ride live on RideNTrack: https://ridentrack.app/track/${token}`,
+        message: `Track our ride live on RideNTrack: https://www.ridentrack.com/track/${token}`,
       });
     } catch (e: unknown) {
       Alert.alert('Could not create spectator link', e instanceof Error ? e.message : 'Pro Tourer or Expedition Pass required.');

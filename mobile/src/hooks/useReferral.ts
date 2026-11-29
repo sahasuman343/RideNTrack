@@ -6,7 +6,7 @@ import { useAuth } from './useAuth';
 import { useFlag } from './useFeatureFlags';
 import { track } from '../services/analytics';
 
-const WEB_BASE = process.env.EXPO_PUBLIC_WEB_URL || 'https://ridentrack.app';
+const WEB_BASE = process.env.EXPO_PUBLIC_WEB_URL || 'https://www.ridentrack.com';
 
 /** F17: the rider's invite code, how many joined with it, and a share action. */
 export function useReferral() {

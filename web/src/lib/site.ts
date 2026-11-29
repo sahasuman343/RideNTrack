@@ -3,7 +3,7 @@
  * read from a public build-time variable, and a page that needs a missing one
  * says so plainly instead of showing a made-up value.
  */
-export const SITE_URL = 'https://ridentrack.app';
+export const SITE_URL = 'https://www.ridentrack.com';
 
 function clean(v: string | undefined, pattern: RegExp): string | null {
   const t = (v ?? '').trim();

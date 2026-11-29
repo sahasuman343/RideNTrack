@@ -34,8 +34,8 @@ test('Turnstile: only success true passes; errors and empty tokens fail', async 
 });
 
 test('confirmation email links to /waitlist/confirm with the token', () => {
-  const m = wl.confirmationEmail({ to: 'a@example.test', from: 'rideNtrack <hi@ridentrack.app>', siteUrl: 'https://ridentrack.app/', token: 'ab'.repeat(32), places: 10, months: 3 });
-  assert.equal(m.link, 'https://ridentrack.app/waitlist/confirm?token=' + 'ab'.repeat(32));
+  const m = wl.confirmationEmail({ to: 'a@example.test', from: 'rideNtrack <hi@ridentrack.com>', siteUrl: 'https://www.ridentrack.com/', token: 'ab'.repeat(32), places: 10, months: 3 });
+  assert.equal(m.link, 'https://www.ridentrack.com/waitlist/confirm?token=' + 'ab'.repeat(32));
   assert.deepEqual(m.to, ['a@example.test']);
   assert.ok(m.text.includes(m.link) && m.html.includes(m.link));
   assert.match(m.text, /first 10 people to confirm get Pro free for 3 months/);
