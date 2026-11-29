@@ -2096,6 +2096,9 @@ test('Live Tracker Ride Mode delivers cockpit HUD, 64dp+ glove targets, calm off
   assert.match(rideSource, /<NhBoard/);
   assert.match(rideSource, /'NEXT STOP' : 'DESTINATION'/);
   assert.match(rideSource, /targetType=/);
+  // Board colour follows the road: green on highways, blue in the city.
+  assert.match(rideSource, /useNextLegRoad\(/);
+  assert.match(rideSource, /guideBoardColours\(tone\)/);
   assert.match(rideSource, /currentSpeedKmh/);
   assert.match(rideSource, /distanceCoveredMeters/);
 

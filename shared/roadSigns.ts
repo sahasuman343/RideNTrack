@@ -2,13 +2,14 @@ import type { RouteWaypointType } from './route';
 
 /**
  * Indian highway signage, reused as UI. Guide boards (where a road goes) are
- * green, facility signs (fuel, food, stay, mechanic) are blue squares with a
+ * green on highways and blue on city roads, facility signs (fuel, food, stay, mechanic) are blue squares with a
  * white border, and distance is counted on yellow-capped white milestones.
  */
 export const ROAD_SIGN_COLOURS = {
   guide: '#1d6b3c',
   guideEdge: '#124227',
   facility: '#1f4fa8',
+  facilityEdge: '#132f66',
   face: '#f4f3ef',
   milestone: '#f4f3ef',
   milestoneCap: '#f2c230',
@@ -60,4 +61,34 @@ export function kmMilestoneLadder(totalKm: number | null | undefined, visible = 
 /** Indian digit grouping, as painted on the stones: 1,000 / 25,000 / 1,00,000. */
 export function formatMilestoneKm(km: number): string {
   return Math.round(km).toLocaleString('en-IN');
+}
+
+export type GuideBoardTone = 'highway' | 'city';
+export interface RoadClass { tone: GuideBoardTone; shields: string[] }
+
+const ROAD_REF = /\b(NH|SH|AH|NE|MDR)[\s-]?(\d{1,4}[A-Z]?)\b/gi;
+
+/**
+ * Reads a route leg's road names (Mapbox's leg summary, such as "NH3, Khardung La Road")
+ * and decides the guide board's colour the way Indian roads paint them: green on
+ * national and state highways, Asian highways and expressways, blue on city and
+ * other roads. Shields are the highway numbers worth printing on the board.
+ */
+export function classifyRoad(summary: string | null | undefined): RoadClass {
+  const text = typeof summary === 'string' ? summary : '';
+  const shields: string[] = [];
+  for (const m of text.matchAll(ROAD_REF)) {
+    const prefix = m[1].toUpperCase();
+    if (prefix === 'MDR') continue;
+    const ref = `${prefix} ${m[2].toUpperCase()}`;
+    if (!shields.includes(ref)) shields.push(ref);
+  }
+  const highway = shields.length > 0 || /\b(expressway|highway)\b/i.test(text);
+  return { tone: highway ? 'highway' : 'city', shields: shields.slice(0, 2) };
+}
+
+export function guideBoardColours(tone: GuideBoardTone): { face: string; edge: string } {
+  return tone === 'highway'
+    ? { face: ROAD_SIGN_COLOURS.guide, edge: ROAD_SIGN_COLOURS.guideEdge }
+    : { face: ROAD_SIGN_COLOURS.facility, edge: ROAD_SIGN_COLOURS.facilityEdge };
 }

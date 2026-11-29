@@ -43,3 +43,14 @@ test('stones use Indian digit grouping', () => {
   assert.equal(shared.formatMilestoneKm(1000), '1,000');
   assert.equal(shared.formatMilestoneKm(100000), '1,00,000');
 });
+
+test('highway legs get green boards with their shields, city legs blue', () => {
+  assert.deepEqual(shared.classifyRoad('NH3, Khardung La Road'), { tone: 'highway', shields: ['NH 3'] });
+  assert.deepEqual(shared.classifyRoad('NH 44, SH-17, AH1'), { tone: 'highway', shields: ['NH 44', 'SH 17'] });
+  assert.deepEqual(shared.classifyRoad('Mumbai-Pune Expressway'), { tone: 'highway', shields: [] });
+  assert.deepEqual(shared.classifyRoad('MG Road, Residency Road'), { tone: 'city', shields: [] });
+  assert.deepEqual(shared.classifyRoad('MDR 45'), { tone: 'city', shields: [] });
+  assert.deepEqual(shared.classifyRoad(null), { tone: 'city', shields: [] });
+  assert.equal(shared.guideBoardColours('highway').face, '#1d6b3c');
+  assert.equal(shared.guideBoardColours('city').face, '#1f4fa8');
+});

@@ -105,6 +105,7 @@ import { RiderRoster } from '../../src/components/ride/RiderRoster';
 import { useRideStyles } from '../../src/components/ride/rideStyles';
 import { RideMap, type RiderFeatureCollection } from '../../src/components/ride/RideMap';
 import { RideHud } from '../../src/components/ride/RideHud';
+import { useNextLegRoad } from '../../src/hooks/ride/useNextLegRoad';
 import { RideAttentionBar } from '../../src/components/ride/RideAttentionBar';
 import { CaptainDashboard } from '../../src/components/ride/CaptainDashboard';
 import { BriefingSheet } from '../../src/components/ride/BriefingSheet';
@@ -610,6 +611,10 @@ export default function LiveRideScreen() {
 
   // The HUD reads throttled values: at most one repaint a second.
   const hudPosition = useThrottledValue(position, perf.hudIntervalMs);
+  // Board colour: green when the road to the next stop is a highway, blue in the city.
+  const nextLegTarget = nextWaypoint ?? (Array.isArray(ride?.destination_coords) ? { latitude: ride.destination_coords[1], longitude: ride.destination_coords[0] } : null);
+  const nextLegRoad = useNextLegRoad({ position: hudPosition, stop: nextLegTarget, online: sync.isOnline, token: MAPBOX_TOKEN });
+
   const distanceToNextStopMeters = useMemo(() => {
     if (!hudPosition || !nextWaypoint) return null;
     return Math.round(distanceMeters(hudPosition, { lat: nextWaypoint.latitude, lng: nextWaypoint.longitude }));
@@ -1280,6 +1285,7 @@ export default function LiveRideScreen() {
                 theme={theme}
                 targetName={nextWaypoint ? nextWaypoint.name : ride.destination || 'Summit Base'}
                 targetType={nextWaypoint ? nextWaypoint.waypoint_type ?? 'stop' : null}
+                road={nextLegRoad}
                 distanceToNextStopMeters={distanceToNextStopMeters}
                 distanceCoveredMeters={hudDistanceCovered}
                 currentSpeedKmh={currentSpeedKmh}
