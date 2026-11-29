@@ -74,6 +74,16 @@ const inkOffsets = page => page.$$eval('.journey-ink', els => els.map(e => Numbe
       assert.equal(await page.locator('.convoy .convoy-layer svg').count(), 7, 'the scene is seven depth layers');
       assert.equal(await page.locator('.convoy use').count(), 5, 'the convoy has five riders');
       assert.deepEqual(await page.locator('.convoy-layer').evaluateAll(ls => [...new Set(ls.map(l => getComputedStyle(l).animationName))]), ['none'], 'hero layers hold still with reduced motion');
+      if (width < 640) {
+        // Phones: the riders and their LEAD and SWEEP tags are on the first screen, whole and readable.
+        const view = page.viewportSize();
+        for (const box of [...await page.locator('.convoy use').evaluateAll(us => us.map(u => u.getBoundingClientRect().toJSON())),
+          ...await page.locator('.convoy-tag-live rect').evaluateAll(rs => rs.map(r => r.getBoundingClientRect().toJSON()))]) {
+          assert.ok(box.left >= 0 && box.right <= view.width && box.bottom <= view.height, `convoy fits the first screen at ${width}px: ${JSON.stringify(box)}`);
+        }
+        const tagText = await page.locator('.convoy-tag-live text').evaluateAll(ts => ts.map(t => t.getBoundingClientRect().height));
+        assert.ok(tagText.every(h => h >= 9), `LEAD and SWEEP are readable at ${width}px: ${tagText}`);
+      }
       await context.close();
     }
 

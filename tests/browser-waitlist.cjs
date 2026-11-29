@@ -43,14 +43,28 @@ const API = 'https://ridentrack-test.supabase.co';
     const page = await context.newPage();
     page.on('pageerror', e => errors.push(e.message));
 
-    // Header: compact buttons that fit a 360 px screen, with a waitlist link.
+    // Header: on a 360 px screen the wordmark, Sign in and Create account share one row;
+    // the waitlist button joins them on wide screens.
     await page.goto(origin + '/');
     const header = page.locator('header').first();
-    for (const name of ['Create account', 'Join waitlist']) {
-      const box = await header.getByRole('link', { name }).boundingBox();
+    const brand = await header.getByRole('link').first().boundingBox();
+    for (const name of ['Sign in', 'Create account']) {
+      const box = await header.getByRole('link', { name, exact: true }).boundingBox();
       assert.ok(box && box.height <= 36, `${name} button is compact: ${box && box.height}px`);
+      assert.ok(Math.abs((box.y + box.height / 2) - (brand.y + brand.height / 2)) < 8, `${name} sits on the wordmark's row`);
     }
+    const signUp = await header.getByRole('link', { name: 'Create account', exact: true }).boundingBox();
+    assert.ok(signUp.height <= 30, `Create account is small on phones: ${signUp.height}px`);
+    assert.equal(await header.getByRole('link', { name: 'Join waitlist' }).isVisible(), false, 'waitlist button waits for wide screens');
+    // The hero's main button leads to the waitlist form on the same page.
+    const heroCta = page.locator('main section').first().getByRole('link', { name: 'Join the waitlist' });
+    assert.equal(await heroCta.getAttribute('href'), '#waitlist');
+    assert.equal(await page.locator('main section').first().getByRole('link', { name: /Create a free account/ }).count(), 0, 'no account button in the hero');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'header fits at 360px');
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const wide = await header.getByRole('link', { name: 'Join waitlist' }).boundingBox();
+    assert.ok(wide && wide.height <= 36, `Join waitlist button is compact on wide screens: ${wide && wide.height}px`);
+    await page.setViewportSize({ width: 360, height: 800 });
 
     // Home page form.
     const home = page.locator('#waitlist');
