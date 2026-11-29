@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import mapboxgl from 'mapbox-gl';
 import 'mapbox-gl/dist/mapbox-gl.css';
 import { MAPBOX_TOKEN } from '@/lib/planner';
+import { waypointSignTone } from '@ridentrack/shared';
+import { highwaySignMarkup } from '@/components/highway-sign';
 
 export interface TripMapPoint { name: string; type: string; longitude: number; latitude: number }
 interface Props {
@@ -51,10 +53,10 @@ export default function TripMap({ points, route, className }: Props) {
     markers.current.forEach(m => m.remove());
     markers.current = points.map((point, index) => {
       const el = document.createElement('div');
-      el.className = 'trip-marker trip-marker-' + (point.type === 'origin' || point.type === 'destination' ? 'end' : 'stop');
-      el.textContent = markerLabel(point, index);
-      el.setAttribute('aria-label', point.name);
-      return new mapboxgl.Marker({ element: el }).setLngLat([point.longitude, point.latitude]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText(point.name)).addTo(instance);
+      el.className = 'hw-marker';
+      el.innerHTML = `<span class="hw-sign hw-sign-${waypointSignTone(point.type)}">${highwaySignMarkup(point.type)}</span>`;
+      el.setAttribute('aria-label', `${markerLabel(point, index)}: ${point.name}`);
+      return new mapboxgl.Marker({ element: el, anchor: 'bottom' }).setLngLat([point.longitude, point.latitude]).setPopup(new mapboxgl.Popup({ offset: 14 }).setText(point.name)).addTo(instance);
     });
     const data: GeoJSON.Feature = { type: 'Feature', properties: {}, geometry: route ?? { type: 'LineString', coordinates: [] } };
     const source = instance.getSource('trip-route') as mapboxgl.GeoJSONSource | undefined;

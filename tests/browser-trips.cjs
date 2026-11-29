@@ -117,7 +117,7 @@ const sessionCookie = s => ({ name: 'sb-ridentrack-test-auth-token', value: 'bas
     await page.getByRole('combobox', { name: 'Stop 1', exact: true }).fill('Nark');
     await page.getByRole('option', { name: /Narkanda/ }).click();
     await page.getByText('3 points').waitFor();
-    assert.equal(await page.locator('.trip-marker').count(), 3, 'map shows start, stop and end');
+    assert.equal(await page.locator('.hw-marker').count(), 3, 'map shows start, stop and end as highway signs');
     assert.ok((await page.locator('.trip-map-canvas').boundingBox()).height > 300, 'planner map fills its panel');
     for (let i = 0; i < 2; i++) await page.getByRole('button', { name: '+ Add a stop' }).click();
     await page.getByRole('button', { name: '+ Add a stop' }).click();
@@ -172,7 +172,7 @@ const sessionCookie = s => ({ name: 'sb-ridentrack-test-auth-token', value: 'bas
     await page.getByRole('button', { name: 'Move stop 2 up' }).click();
     await page.getByLabel('Stop 1 type').selectOption('food');
     await page.getByText('431 km', { exact: true }).waitFor();
-    assert.equal(await page.locator('.trip-marker').count(), 4, 'map shows the new stop');
+    assert.equal(await page.locator('.hw-marker').count(), 4, 'map shows the new stop');
     await page.screenshot({ path: 'test-results/route-editor-desktop.png' });
     await page.getByRole('button', { name: 'Save route' }).click();
     await page.waitForURL(url => url.pathname === '/app/trips/' + tripId);

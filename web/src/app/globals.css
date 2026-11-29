@@ -86,12 +86,6 @@ body {
 }
 
 /* Trip planner map markers, with a slow pulse ring. */
-.trip-marker { position: relative; display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; font: 700 11px/1 var(--font-mono); cursor: pointer; }
-.trip-marker-end { background: var(--color-fg); color: var(--color-bg); box-shadow: 0 0 0 3px var(--color-bg); }
-.trip-marker-stop { background: var(--color-accent); color: var(--color-on-accent); width: 22px; height: 22px; font-size: 10px; box-shadow: 0 0 0 3px var(--color-bg); }
-.trip-marker::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 2px solid currentColor; opacity: 0; pointer-events: none; }
-.trip-marker-stop::after { border-color: var(--color-accent); animation: ring 2.4s ease-out infinite; }
-.trip-marker-end::after { border-color: var(--color-fg); animation: ring 2.4s ease-out infinite .8s; }
 @keyframes ring { 0% { transform: scale(1); opacity: .55; } 100% { transform: scale(2.8); opacity: 0; } }
 
 .mapboxgl-popup-content { background: var(--color-raise) !important; color: var(--color-fg); font-family: var(--font-sans); border: 1px solid var(--color-line2); border-radius: var(--radius) !important; }
@@ -214,7 +208,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
-  .trip-marker::after, .journey-dot::after { animation: none !important; }
+  .journey-dot::after { animation: none !important; }
   .scene-plane { animation: none !important; transition: none !important; }
   .scene-ink { stroke-dashoffset: 0 !important; animation: none !important; }
   .scene-ring::after { animation: none !important; }

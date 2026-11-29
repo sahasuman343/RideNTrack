@@ -9,6 +9,7 @@ import { supabase } from '@/lib/supabase';
 import { useRequiredSession } from '@/lib/planner';
 import { useFlags } from '@/lib/flags';
 import SavedPlaces from '@/components/saved-places';
+import MilestoneStones from '@/components/milestone-stones';
 
 const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 });
 
@@ -164,6 +165,7 @@ export default function ProfilePage() {
                 </div>
               ))}
             </dl>
+            <MilestoneStones totalKm={stats.total_distance_km} />
             {stats.milestones.length > 0 && (
               <ul aria-label="Milestones" className="mt-4 flex flex-wrap gap-2">
                 {stats.milestones.map(m => <li key={m.id} className="chip chip-accent" title={m.description}>{m.title}</li>)}

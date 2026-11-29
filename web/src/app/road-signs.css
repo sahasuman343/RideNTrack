@@ -1,0 +1,45 @@
+/*
+ * Indian highway signage used as UI: blue facility signs for stops, green
+ * guide signs for start and finish, and solid yellow-capped NH milestones.
+ * Kept apart from globals.css so the home page work can change that file freely.
+ */
+:root {
+  --sign-guide: #1d6b3c;
+  --sign-facility: #1f4fa8;
+  --sign-face: #f4f3ef;
+  --sign-ink: #121214;
+  --sign-milestone-cap: #f2c230;
+  --sign-milestone-cap-edge: #b8901a;
+  --sign-milestone-edge: #a9a69e;
+}
+
+.hw-sign { display: inline-flex; flex: none; align-items: center; justify-content: center; border: 2px solid var(--sign-face); border-radius: 4px; color: var(--sign-face); box-shadow: 0 3px 10px rgba(0, 0, 0, .45); }
+.hw-sign-facility { background: var(--sign-facility); }
+.hw-sign-guide { background: var(--sign-guide); }
+
+/* Map marker: the sign on a short white post. */
+.hw-marker { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+.hw-marker .hw-sign { width: 26px; height: 26px; }
+.hw-marker .hw-sign svg { width: 17px; height: 17px; }
+.hw-marker::after { content: ""; width: 2px; height: 8px; background: var(--sign-face); }
+
+/* Solid milestone stone (CSS 3D: a painted face in front of 1px slices). */
+.stone3d { --w: 64px; --h: 86px; display: inline-block; width: var(--w); height: var(--h); perspective: 600px; }
+.stone3d-lg { --w: 96px; --h: 128px; }
+.stone3d-body { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateY(-14deg) rotateX(5deg); }
+.stone3d-slice, .stone3d-face { position: absolute; inset: 0; border-radius: calc(var(--w) / 2) calc(var(--w) / 2) 4px 4px; }
+.stone3d-slice { background: #111113; }
+.stone3d.is-reached .stone3d-slice { background: linear-gradient(var(--sign-milestone-cap-edge) 0 38%, var(--sign-milestone-edge) 38%); }
+.stone3d-face { display: flex; flex-direction: column; align-items: center; overflow: hidden; background: var(--color-raise); box-shadow: inset 0 0 0 1px var(--color-line2); color: var(--color-faint); font-family: var(--font-sans); font-weight: 800; }
+.stone3d-cap { align-self: stretch; display: flex; align-items: flex-end; justify-content: center; height: 38%; padding-bottom: 4px; box-sizing: border-box; background: var(--color-line2); font-size: calc(var(--w) * .16); }
+.stone3d-value { margin-top: calc(var(--h) * .09); font-size: calc(var(--w) * .27); line-height: 1; font-variant-numeric: tabular-nums; }
+.stone3d-sub { margin-top: 3px; font-size: calc(var(--w) * .14); letter-spacing: .08em; }
+.stone3d.is-reached .stone3d-face { background: linear-gradient(105deg, #fff, #ecebe6 55%, #d9d7d0); box-shadow: none; color: var(--sign-ink); }
+.stone3d.is-reached .stone3d-cap { background: linear-gradient(105deg, #ffd24a, var(--sign-milestone-cap) 60%, #d9a91a); }
+.stone3d.is-reached { filter: drop-shadow(4px 10px 10px rgba(0, 0, 0, .5)); }
+.stone3d-sway { animation: stone-sway 5.2s ease-in-out infinite alternate; }
+@keyframes stone-sway { from { transform: rotateY(-22deg) rotateX(6deg); } to { transform: rotateY(-4deg) rotateX(3deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .stone3d-sway { animation: none; }
+}

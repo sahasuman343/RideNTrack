@@ -2,6 +2,7 @@
 // clubs (list, create, join, roster roles, regular rides). Supabase is mocked.
 const { chromium } = require('playwright');
 const { spawn } = require('node:child_process');
+const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const origin = 'http://127.0.0.1:3000';
 const userId = '11111111-1111-4111-8111-111111111111';
@@ -97,6 +98,12 @@ const clubs = {
     await page.getByRole('heading', { name: 'Suman', level: 1 }).waitFor();
     await page.getByText('2,380.4 km').waitFor();
     await page.getByText('1,000 km club').waitFor();
+    // Lifetime distance as NH milestone stones: 1,000 reached, 2,500 is next.
+    await page.getByRole('img', { name: 'KM 1,000 DONE, reached' }).waitFor();
+    await page.getByRole('img', { name: 'KM 2,500, not reached yet' }).waitFor();
+    assert.equal(await page.getByRole('progressbar', { name: 'Progress to the 2,500 km stone' }).getAttribute('aria-valuenow'), '92');
+    fs.mkdirSync('test-results', { recursive: true });
+    await page.screenshot({ path: 'test-results/profile-milestones-desktop.png' });
     await page.getByText('510 km', { exact: true }).waitFor();
     await page.getByText('420 km before reserve').waitFor();
     assert.equal(await page.getByRole('link', { name: 'Profile' }).getAttribute('aria-current'), 'page');
