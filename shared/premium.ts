@@ -88,6 +88,59 @@ export function resolveRideEntitlements(params: {
   };
 }
 
+// ----- Coupon codes ---------------------------------------------------------
+
+/** True while Pro from a coupon code is still running. */
+export function couponProActive(promoProUntil: string | null | undefined, now: Date = new Date()): boolean {
+  if (!promoProUntil) return false;
+  const until = Date.parse(promoProUntil);
+  return Number.isFinite(until) && until > now.getTime();
+}
+
+/** The rider's own plan: paid Pro, or Pro from a code that has not run out. */
+export function profileTier(
+  profile: { subscription_tier?: SubscriptionTier | null; promo_pro_until?: string | null } | null | undefined,
+  now: Date = new Date(),
+): SubscriptionTier {
+  if (profile?.subscription_tier === 'pro_tourer') return 'pro_tourer';
+  return couponProActive(profile?.promo_pro_until, now) ? 'pro_tourer' : 'free';
+}
+
+/** Tidies what a rider typed: no spaces, upper case. */
+export function normaliseCouponCode(input: string): string {
+  return input.replace(/\s+/g, '').toUpperCase();
+}
+
+export type CouponRedeemResult =
+  | { ok: true; pro_until: string; pro_days?: number }
+  | { ok: false; error: string };
+
+const COUPON_ERRORS: Record<string, string> = {
+  not_signed_in: 'Sign in again, then enter the code.',
+  too_many_attempts: 'Too many wrong codes. Try again in an hour.',
+  invalid: "That code doesn't exist. Check the spelling and try again.",
+  expired: 'That code has expired.',
+  used_up: 'That code has been used the most times it can be.',
+  already_used: "You've already used that code.",
+};
+
+/** Words for the rider after redeem_pro_coupon answers. */
+export function couponMessage(result: CouponRedeemResult | null | undefined, locale = 'en-IN'): { ok: boolean; text: string } {
+  if (!result) return { ok: false, text: 'Could not check the code. Check your connection and try again.' };
+  if (result.ok) {
+    const until = new Date(result.pro_until).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+    return { ok: true, text: `Pro is on until ${until}.` };
+  }
+  return { ok: false, text: COUPON_ERRORS[result.error] || 'That code could not be used. Try again.' };
+}
+
+/** "Pro from a code until 3 March 2027", or null when no code Pro is running. */
+export function couponProLabel(promoProUntil: string | null | undefined, now: Date = new Date(), locale = 'en-IN'): string | null {
+  if (!couponProActive(promoProUntil, now)) return null;
+  const until = new Date(promoProUntil as string).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  return `Pro from a code, until ${until}`;
+}
+
 export interface PaymentArchitectureConfig {
   provider: 'razorpay' | 'stripe';
   currency: 'INR' | 'USD';

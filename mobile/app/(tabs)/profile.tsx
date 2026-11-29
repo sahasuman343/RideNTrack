@@ -28,6 +28,7 @@ import { LanguagePicker } from '../../src/components/profile/LanguagePicker';
 import { InviteCard } from '../../src/components/InviteCard';
 import { HeadsetCard } from '../../src/components/profile/HeadsetCard';
 import { MilestonesCard } from '../../src/components/profile/MilestonesCard';
+import { ProCodeCard } from '../../src/components/profile/ProCodeCard';
 
 export default function ProfileScreen() {
   const { user, profile, profileError, reloadProfile, signOut, deleteAccount, updateProfile } = useAuth();
@@ -618,6 +619,7 @@ export default function ProfileScreen() {
           </View>
         </View>
 
+        <ProCodeCard />
         <InviteCard source="profile" />
         {languagesFlag && <LanguagePicker />}
         {headsetFlag && <HeadsetCard />}

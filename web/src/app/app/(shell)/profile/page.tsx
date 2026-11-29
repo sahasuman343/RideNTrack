@@ -10,6 +10,7 @@ import { useRequiredSession } from '@/lib/planner';
 import { useFlags } from '@/lib/flags';
 import SavedPlaces from '@/components/saved-places';
 import MilestoneStones from '@/components/milestone-stones';
+import ProCode from '@/components/pro-code';
 
 const nf = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 1 });
 
@@ -280,6 +281,8 @@ export default function ProfilePage() {
           )}
         </section>
       </div>
+
+      <ProCode profile={profile} onRedeemed={until => setProfile(p => (p ? { ...p, promo_pro_until: until } : p))} />
 
       <SavedPlaces />
 

@@ -22,6 +22,8 @@ export interface User {
   crash_research_consent_at?: string | null;
   ice_consent_at?: string | null;
   subscription_tier?: 'free' | 'pro_tourer';
+  /** Pro from a coupon code runs until this time; set only by redeem_pro_coupon. */
+  promo_pro_until?: string | null;
 }
 
 export type Profile = User;
