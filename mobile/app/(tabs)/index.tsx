@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import {
+  Alert,
   Platform,
   RefreshControl,
   ScrollView,
@@ -25,6 +26,8 @@ import {
   Icon,
 } from '../../src/components/ui';
 import { ClubsStrip } from '../../src/components/club/ClubsStrip';
+import { startRideNow } from '../../src/lib/rideNow';
+import { rideNowErrorMessage, rideNowSafetyHint } from '@ridentrack/shared';
 
 export default function HomeScreen() {
   const { user, profile } = useAuth();
@@ -40,6 +43,7 @@ function HomeContent({ userId, profile }: { userId?: string; profile: ReturnType
   const next = snapshot && nextPlannedTrip(snapshot.planned, new Date(now));
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [startingRide, setStartingRide] = useState(false);
 
   const router = useRouter();
   const theme = useRideTheme();
@@ -90,6 +94,19 @@ function HomeContent({ userId, profile }: { userId?: string; profile: ReturnType
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => { ++request.current; clearInterval(timer); };
   }, [fetchHomeData]));
+
+  async function onRideNow() {
+    if (startingRide) return;
+    setStartingRide(true);
+    try {
+      const ride = await startRideNow();
+      router.push(`/ride/${ride.id}`);
+    } catch (e) {
+      Alert.alert('Could not start the ride', rideNowErrorMessage(e));
+    } finally {
+      setStartingRide(false);
+    }
+  }
 
   async function onRefresh() {
     setRefreshing(true);
@@ -286,14 +303,24 @@ function HomeContent({ userId, profile }: { userId?: string; profile: ReturnType
               </View>
               <Text style={styles.emptyTitle}>No ride in progress</Text>
               <Text style={styles.emptySubtitle}>
-                Start a spontaneous group tracking session or plan your next expedition.
+                Head out now with live tracking, or plan your next expedition.
               </Text>
 
               {/* Action Buttons */}
               <View style={styles.emptyActions}>
                 <Button
-                  title="Plan a trip"
+                  title="Ride now"
                   variant="primary"
+                  size="lg"
+                  loading={startingRide}
+                  icon={<Icon name="navigate" size="md" color={theme.onAccent} />}
+                  onPress={onRideNow}
+                  accessibilityLabel="Ride now. Starts a live ride from where you are, with SOS and a code friends can join."
+                />
+                <Text style={styles.rideNowHint}>{rideNowSafetyHint(profile?.emergency_contact)}</Text>
+                <Button
+                  title="Plan a trip"
+                  variant="secondary"
                   size="md"
                   icon={<Icon name="add" size="md" color={theme.onAccent} />}
                   onPress={() => router.push('/create')}
@@ -513,6 +540,13 @@ const makeStyles = (c: RidePalette) =>
       marginTop: 6,
       lineHeight: 20,
       maxWidth: 280,
+    },
+    rideNowHint: {
+      fontSize: 12,
+      color: c.textMuted,
+      textAlign: 'center',
+      lineHeight: 17,
+      marginTop: -2,
     },
     emptyActions: {
       flexDirection: 'column',
