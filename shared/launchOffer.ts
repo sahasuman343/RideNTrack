@@ -16,3 +16,16 @@ export function launchOfferWelcome(result: WaitlistOfferResult | null | undefine
   const date = until.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' });
   return `Thanks for joining the waitlist. Pro is on us until ${date}.`;
 }
+
+/** Seconds to wait before asking again after a failed claim, then give up. */
+export const LAUNCH_OFFER_RETRY_SECONDS = [15, 60, 300] as const;
+
+/**
+ * True when the claim never got a real answer from the server (a network or
+ * server error), so it is worth asking again. A reply like "already_claimed"
+ * or "not_on_waitlist" is final.
+ */
+export function launchOfferShouldRetry(result: WaitlistOfferResult | null | undefined, error: unknown): boolean {
+  if (error) return true;
+  return !result || typeof result.ok !== 'boolean';
+}

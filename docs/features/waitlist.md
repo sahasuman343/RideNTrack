@@ -19,8 +19,13 @@ same as coupon codes), starting from that first sign-in. The app shows a
   so deleting the account and signing up again doesn't give it twice.
 - Riders who already have code Pro get the 90 days added on top.
 - Paid Pro is never touched, and the offer ends by itself.
-- To stop the offer for new sign-ins, turn off the `waitlist_launch_offer`
-  app flag. Riders who already claimed it keep their Pro.
+- Who qualifies is fixed when someone joins the waitlist. To end the offer,
+  first ship a release that removes the "3 months of Pro" copy (homepage,
+  waitlist page, confirm page, confirmation email), then turn off the
+  `waitlist_launch_offer` app flag. People who joined before that keep the
+  offer and can still claim it; people who join after get `not_eligible`.
+- If the claim can't reach the server, the apps try again after 15 s, 1 min
+  and 5 min. A grant on the web refreshes the planner's plan limits at once.
 
 ```sql
 -- Who has claimed the launch offer.

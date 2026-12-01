@@ -43,14 +43,18 @@ BEGIN
   IF (SELECT promo_pro_until FROM public.profiles WHERE id = auth.uid()) IS NOT NULL THEN RAISE EXCEPTION 'stranger has code Pro'; END IF;
 END $$;
 
--- Flag off: nobody new gets it.
+-- Flag off: someone who joined while it was on still gets it; someone who joins after does not.
 RESET ROLE;
 UPDATE auth.users SET email_confirmed_at = now() WHERE id = 'f3300000-0000-4000-8000-000000000003';
 UPDATE public.app_flags SET enabled = false WHERE key = 'waitlist_launch_offer';
+INSERT INTO public.waitlist_signups (email, name, confirmed_at) VALUES ('offer4@example.test', 'Four', now());
 SET ROLE authenticated;
-DO $$ BEGIN
+DO $$ DECLARE r jsonb; BEGIN
   PERFORM set_config('request.jwt.claim.sub', 'f3300000-0000-4000-8000-000000000003', true);
-  IF public.claim_waitlist_offer()->>'error' <> 'off' THEN RAISE EXCEPTION 'offer ignored the flag'; END IF;
+  r := public.claim_waitlist_offer();
+  IF NOT (r->>'ok')::boolean THEN RAISE EXCEPTION 'earlier signup lost the offer when it was switched off: %', r; END IF;
+  PERFORM set_config('request.jwt.claim.sub', 'f3300000-0000-4000-8000-000000000004', true);
+  IF public.claim_waitlist_offer()->>'error' <> 'not_eligible' THEN RAISE EXCEPTION 'signup after switch-off got the offer'; END IF;
 END $$;
 RESET ROLE;
 UPDATE public.app_flags SET enabled = true WHERE key = 'waitlist_launch_offer';

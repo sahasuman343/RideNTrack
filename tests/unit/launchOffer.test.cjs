@@ -9,3 +9,10 @@ test('welcome only after a real claim', () => {
   for (const r of [null, { ok: false, error: 'already_claimed' }, { ok: true }, { ok: true, pro_until: 'nope' }]) assert.equal(shared.launchOfferWelcome(r), null);
 });
 
+
+test('retries only when the server gave no answer', () => {
+  assert.equal(shared.launchOfferShouldRetry(null, new Error('offline')), true);
+  assert.equal(shared.launchOfferShouldRetry(null, null), true);
+  assert.equal(shared.launchOfferShouldRetry({ ok: false, error: 'already_claimed' }, null), false);
+  assert.equal(shared.launchOfferShouldRetry({ ok: true, pro_until: '2027-03-01T10:00:00Z' }, null), false);
+});

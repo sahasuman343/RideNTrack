@@ -2,19 +2,30 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import type { Session } from '@supabase/supabase-js';
-import { PLAN_LIMITS, profileTier, type SubscriptionTier } from '@ridentrack/shared';
+import { LAUNCH_OFFER_RETRY_SECONDS, PLAN_LIMITS, launchOfferShouldRetry, profileTier, type SubscriptionTier, type WaitlistOfferResult } from '@ridentrack/shared';
 import { supabase } from '@/lib/supabase';
 
-/** Returns the signed-in session, sending signed-out visitors to /login. */
 // Launch offer: a confirmed waitlist email gets 3 months of Pro on first
-// sign-in. Asked once per page load; the server grants it once ever.
+// sign-in. Asked once per page load, with a few retries if the server can't
+// be reached; the server grants it once ever. A grant tells useEffectiveTier
+// to read the plan again.
+const PLAN_CHANGED = 'ridentrack:plan-changed';
 const offerAsked = new Set<string>();
-function claimLaunchOffer(userId: string) {
-  if (offerAsked.has(userId)) return;
+function claimLaunchOffer(userId: string, attempt = 0) {
+  if (attempt === 0 && offerAsked.has(userId)) return;
   offerAsked.add(userId);
-  void supabase.rpc('claim_waitlist_offer').then(() => {}, () => {});
+  const retry = () => {
+    const wait = LAUNCH_OFFER_RETRY_SECONDS[attempt];
+    if (wait !== undefined) window.setTimeout(() => claimLaunchOffer(userId, attempt + 1), wait * 1000);
+  };
+  void supabase.rpc('claim_waitlist_offer').then(({ data, error }) => {
+    const result = data as WaitlistOfferResult | null;
+    if (launchOfferShouldRetry(result, error)) return retry();
+    if (result?.ok) window.dispatchEvent(new Event(PLAN_CHANGED));
+  }, retry);
 }
 
+/** Returns the signed-in session, sending signed-out visitors to /login. */
 export function useRequiredSession(): Session | null {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
@@ -40,13 +51,14 @@ export function useRequiredSession(): Session | null {
  */
 export function useEffectiveTier(userId: string | undefined): SubscriptionTier {
   const [tier, setTier] = useState<SubscriptionTier>('free');
-  // Bumped when the window regains focus or code Pro runs out, so the form never offers limits the database refuses.
+  // Bumped when the window regains focus, a launch offer is granted, or code Pro runs out, so the form never offers limits the database refuses.
   const [check, setCheck] = useState(0);
   const [promoUntil, setPromoUntil] = useState<string | null>(null);
   useEffect(() => {
     const onFocus = () => setCheck(c => c + 1);
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    window.addEventListener(PLAN_CHANGED, onFocus);
+    return () => { window.removeEventListener('focus', onFocus); window.removeEventListener(PLAN_CHANGED, onFocus); };
   }, []);
   useEffect(() => {
     if (!promoUntil) return;
