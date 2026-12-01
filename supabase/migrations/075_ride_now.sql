@@ -21,6 +21,9 @@ BEGIN
     RAISE EXCEPTION 'A valid start location is required' USING ERRCODE = '22023';
   END IF;
 
+  -- One Ride now at a time per rider, so two taps or two devices cannot both
+  -- miss the check below and make two rides.
+  PERFORM pg_advisory_xact_lock(hashtextextended('start_ride_now:' || auth.uid()::text, 0));
   -- A second tap (or a retry after a dropped reply) returns the ride already running.
   SELECT * INTO v_ride FROM public.rides
    WHERE admin_id = auth.uid() AND open_ended AND status = 'active'
