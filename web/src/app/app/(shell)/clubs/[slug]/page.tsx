@@ -10,6 +10,7 @@ import { supabase } from '@/lib/supabase';
 import { useRequiredSession } from '@/lib/planner';
 import { clubDate } from '@/lib/clubs';
 import { useFlags } from '@/lib/flags';
+import { ClubLeaderboard } from '@/components/club-leaderboard';
 
 const DAYS: { code: Weekday; label: string }[] = [
   { code: 'MO', label: 'Mon' }, { code: 'TU', label: 'Tue' }, { code: 'WE', label: 'Wed' }, { code: 'TH', label: 'Thu' },
@@ -165,6 +166,8 @@ export default function ClubPage() {
               </ul>
             )}
           </section>
+
+          {role && <ClubLeaderboard clubId={club.id} />}
 
           {role && (
             <section aria-labelledby="series-heading">

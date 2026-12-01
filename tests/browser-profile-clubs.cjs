@@ -75,6 +75,9 @@ const clubs = {
       if (rpc === 'get_my_clubs') return route.fulfill({ json: myClubs });
       if (rpc === 'create_club') { if (body.p_slug === 'taken-club') return fail('That club link is taken. Try another.'); return route.fulfill({ json: clubId }); }
       if (rpc === 'get_club') { const c = clubs[body.p_slug]; return route.fulfill({ json: c ? c() : null }); }
+      if (rpc === 'get_club_leaderboard') return route.fulfill({ json: body.p_period === 'month'
+        ? [{ rank: 1, user_id: ashaId, display_name: 'Asha Rao', km: 640, rides: 4, is_me: false }, { rank: 2, user_id: userId, display_name: 'Suman', km: 595, rides: 3, is_me: true }]
+        : [{ rank: 1, user_id: userId, display_name: 'Suman', km: 1480, rides: 12, is_me: true }] });
       if (rpc === 'get_club_join_code') return route.fulfill({ json: 'DAWN42' });
       if (rpc === 'join_club') { if (body.p_code !== 'DAWN42') return fail('Ask a club admin for the join code'); deccanRole = 'member'; return route.fulfill({ json: null }); }
       if (rpc === 'set_club_member_role') { if (body.p_role === 'removed') raviIn = false; else ashaRole = body.p_role; return route.fulfill({ json: null }); }
@@ -206,6 +209,12 @@ const clubs = {
     await page.getByText('12 club rides · 1,480 km').waitFor();
     await page.getByText(/Joined May 2026, no club rides yet/).waitFor();
     await page.getByText('1 ride finished together · 60 km').waitFor();
+    // Crew leaderboard: this month by default, with how far to the next rider; all time on a tap.
+    await page.getByText("You're 2nd this month. 45 km to pass Asha Rao.").waitFor();
+    await page.getByText('595 km · 3 rides').waitFor();
+    await page.getByRole('button', { name: 'All time' }).click();
+    await page.getByText('You lead the crew.').waitFor();
+    assert.ok(['month', 'all'].every(p => calls.get_club_leaderboard.some(c => c.p_period === p)));
     assert.equal(await page.getByRole('button', { name: 'Manage Suman' }).count(), 0, 'no actions on yourself');
     await page.getByRole('button', { name: 'Manage Asha Rao' }).click();
     await page.getByRole('group', { name: 'Actions for Asha Rao' }).getByRole('button', { name: 'Make admin' }).click();
