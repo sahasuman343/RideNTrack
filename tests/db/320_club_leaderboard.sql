@@ -68,3 +68,43 @@ BEGIN
   EXCEPTION WHEN insufficient_privilege THEN NULL; END;
 END $$;
 RESET ROLE;
+
+-- The leader marked absent on their own ride gets no credit for it.
+UPDATE public.ride_participants SET attendance_status = 'absent'
+ WHERE ride_id = current_setting('test.board_old')::uuid AND user_id = 'f3200000-0000-4000-8000-000000000001';
+SET ROLE authenticated;
+DO $$
+DECLARE v_club uuid := current_setting('test.board_club')::uuid; v_km integer;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', 'f3200000-0000-4000-8000-000000000001', true);
+  SELECT km INTO v_km FROM public.get_club_leaderboard(v_club, 'all') WHERE is_me;
+  IF v_km <> 120 THEN RAISE EXCEPTION 'absent leader credited: % km', v_km; END IF;
+END $$;
+RESET ROLE;
+
+-- 60 more riders on the old ride push Board Member below the top 50; their row still comes back.
+INSERT INTO auth.users (id, email, raw_user_meta_data)
+SELECT ('f3201000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid, 'boardx' || g || '@example.test',
+       jsonb_build_object('username', 'board_x' || g, 'display_name', 'Board X' || g)
+  FROM generate_series(1, 60) g
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO public.club_members (club_id, user_id)
+SELECT current_setting('test.board_club')::uuid, ('f3201000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid
+  FROM generate_series(1, 60) g ON CONFLICT DO NOTHING;
+-- Fixture only: skip the pack-size trigger, which is not under test here.
+SET session_replication_role = replica;
+INSERT INTO public.ride_participants (ride_id, user_id, is_active)
+SELECT current_setting('test.board_old')::uuid, ('f3201000-0000-4000-8000-' || lpad(g::text, 12, '0'))::uuid, true
+  FROM generate_series(1, 60) g ON CONFLICT DO NOTHING;
+SET session_replication_role = origin;
+SET ROLE authenticated;
+DO $$
+DECLARE v_club uuid := current_setting('test.board_club')::uuid; v_n integer; r record;
+BEGIN
+  PERFORM set_config('request.jwt.claim.sub', 'f3200000-0000-4000-8000-000000000002', true);
+  SELECT count(*) INTO v_n FROM public.get_club_leaderboard(v_club, 'all');
+  IF v_n <> 51 THEN RAISE EXCEPTION 'expected top 50 plus me, got % rows', v_n; END IF;
+  SELECT * INTO r FROM public.get_club_leaderboard(v_club, 'all') WHERE is_me;
+  IF r.user_id IS NULL OR r.km <> 120 OR r.rank <= 50 THEN RAISE EXCEPTION 'viewer row missing past the cap: %', r; END IF;
+END $$;
+RESET ROLE;
