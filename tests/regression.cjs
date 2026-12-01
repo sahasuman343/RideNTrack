@@ -995,7 +995,8 @@ test('route deviation alert triggers when distance exceeds deviation threshold',
   assert.match(rideSource, /distanceToRouteMeters/);
   assert.match(rideSource, /route_deviation_threshold_meters \|\| 500/);
   assert.match(rideSource, /routeDeviation > deviationLimit/);
-  assert.match(rideSource, /routeDeviationAttention\(routeDeviation, nowIso\)/);
+  assert.match(rideSource, /routeDeviationAttention\(routeDeviation, nowIso, \{ wayBackTo/);
+  assert.match(rideSource, /useWayBackRoute\(/, "off route, the rider gets a dashed way back to the next stop");
   assert.match(rideSource, /off the planned route/);
 });
 

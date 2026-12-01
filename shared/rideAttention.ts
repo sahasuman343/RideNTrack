@@ -140,13 +140,15 @@ export function regroupArrivalAttention(point: { id: string; name: string }, now
   };
 }
 
-export function routeDeviationAttention(meters: number, nowIso: string): AttentionItem {
+export function routeDeviationAttention(meters: number, nowIso: string, options: { wayBackTo?: string | null } = {}): AttentionItem {
   return {
     id: 'route-deviation',
     kind: 'info',
     priority: 20,
     title: `About ${meters >= 1000 ? (meters / 1000).toFixed(1) + ' km' : Math.round(meters) + ' m'} off the planned route`,
-    body: 'Your group has been told. Rejoin the route when it is safe.',
+    body: options.wayBackTo
+      ? `Your group has been told. Follow the dashed line back to ${options.wayBackTo}.`
+      : 'Your group has been told. Rejoin the route when it is safe.',
     createdAt: nowIso,
     actions: [{ id: 'navigate', label: 'Navigate back', emphasis: 'secondary' }],
   };
