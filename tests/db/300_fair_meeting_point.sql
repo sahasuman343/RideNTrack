@@ -71,10 +71,19 @@ BEGIN
     RAISE EXCEPTION 'bad order: %', (SELECT string_agg(waypoint_type || sequence, ',' ORDER BY sequence) FROM public.trip_waypoints WHERE ride_id = v_ride);
   END IF;
   IF (SELECT string_agg(sequence::text, ',' ORDER BY sequence) FROM public.trip_waypoints WHERE ride_id = v_ride) <> '0,1,2,3' THEN RAISE EXCEPTION 'sequences not contiguous'; END IF;
+  -- A meetup that drifted later in the route moves back to right after the start.
+  RESET ROLE;
+  UPDATE public.trip_waypoints SET sequence = 10 WHERE id = v_meet;
+  UPDATE public.trip_waypoints SET sequence = sequence - 1 WHERE ride_id = v_ride AND sequence IN (2, 3);
+  SET ROLE authenticated;
+  IF (SELECT string_agg(waypoint_type, ',' ORDER BY sequence) FROM public.trip_waypoints WHERE ride_id = v_ride) <> 'origin,fuel,destination,meetup' THEN RAISE EXCEPTION 'fixture'; END IF;
   -- Moving it updates the same stop.
   v_meet2 := public.set_trip_meeting_point(v_ride, 'HP, Yelahanka', NULL, 13.09, 77.6);
   IF v_meet2 <> v_meet OR (SELECT count(*) FROM public.trip_waypoints WHERE ride_id = v_ride AND waypoint_type = 'meetup') <> 1 THEN RAISE EXCEPTION 'meetup duplicated'; END IF;
   IF (SELECT address FROM public.trip_waypoints WHERE id = v_meet) <> 'HP, Yelahanka' THEN RAISE EXCEPTION 'address fallback'; END IF;
+  IF (SELECT string_agg(waypoint_type || sequence, ',' ORDER BY sequence) FROM public.trip_waypoints WHERE ride_id = v_ride) <> 'origin0,meetup1,fuel2,destination3' THEN
+    RAISE EXCEPTION 'meetup not moved back: %', (SELECT string_agg(waypoint_type || sequence, ',' ORDER BY sequence) FROM public.trip_waypoints WHERE ride_id = v_ride);
+  END IF;
   IF (SELECT count(*) FROM public.alerts WHERE ride_id = v_ride AND type = 'announcement' AND message LIKE 'Meeting point:%') <> 2 THEN RAISE EXCEPTION 'riders not told'; END IF;
 
   -- Once the ride starts the meetup is fixed and no new starts are taken.
