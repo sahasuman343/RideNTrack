@@ -22,6 +22,10 @@ export interface HoldToConfirmButtonProps {
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   testID?: string;
+  /** Short tap instead of a hold. Defaults to a confirm dialog. */
+  onTap?: () => void;
+  /** Small solid button for the top bar: the title only, with a countdown while held. */
+  mini?: boolean;
 }
 
 export function HoldToConfirmButton({
@@ -32,6 +36,8 @@ export function HoldToConfirmButton({
   style,
   accessibilityLabel = 'Emergency SOS. Press and hold for 2 seconds to broadcast emergency.',
   testID = 'sos-hold-to-confirm',
+  onTap,
+  mini = false,
 }: HoldToConfirmButtonProps) {
   const theme = useRideTheme();
   const styles = makeStyles(theme);
@@ -99,6 +105,10 @@ export function HoldToConfirmButton({
       hasHoldCompletedRef.current = false;
       return;
     }
+    if (onTap) {
+      onTap();
+      return;
+    }
 
     Alert.alert(
       'Confirm Emergency SOS',
@@ -129,12 +139,13 @@ export function HoldToConfirmButton({
       onPress={handleAccessiblePress}
       style={({ pressed }) => [
         styles.container,
+        mini && styles.miniContainer,
         pressed && styles.pressed,
         style,
       ]}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityHint="Hold for 2 seconds, or activate to open emergency confirmation dialog"
+      accessibilityHint={onTap ? 'Hold for 2 seconds to alert the group, or activate to open SOS options' : 'Hold for 2 seconds, or activate to open emergency confirmation dialog'}
       testID={testID}
     >
       {/* Animated Fill Bar */}
@@ -143,22 +154,29 @@ export function HoldToConfirmButton({
           styles.fillBar,
           {
             width: fillWidth,
-            backgroundColor: theme.danger,
+            backgroundColor: mini ? '#FFFFFF' : theme.danger,
           },
         ]}
       />
 
-      <View style={styles.content}>
-        <Icon name="warning" size="lg" color={theme.danger} />
-        <View style={styles.textContainer}>
-          <Text style={styles.title}>
-            {isHolding ? `ARMING SOS (${secondsRemaining.toFixed(1)}s)` : title}
+      {mini ? (
+        <View style={styles.miniContent}>
+          <Text style={styles.miniTitle} numberOfLines={1}>
+            {isHolding ? secondsRemaining.toFixed(1) : title}
           </Text>
-          <Text style={styles.hint}>
-            {isHolding ? 'Release to cancel' : 'Hold 2s to broadcast emergency GPS'}
-          </Text>
+        </View>      ) : (
+        <View style={styles.content}>
+          <Icon name="warning" size="lg" color={theme.danger} />
+          <View style={styles.textContainer}>
+            <Text style={styles.title}>
+              {isHolding ? `ARMING SOS (${secondsRemaining.toFixed(1)}s)` : title}
+            </Text>
+            <Text style={styles.hint}>
+              {isHolding ? 'Release to cancel' : 'Hold 2s to broadcast emergency GPS'}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
     </Pressable>
   );
 }
@@ -196,6 +214,9 @@ const makeStyles = (c: RidePalette) =>
     icon: {
       fontSize: 24,
     },
+    miniContainer: { minHeight: 48, width: 52, borderRadius: 14, borderWidth: 0, backgroundColor: c.danger },
+    miniContent: { alignItems: 'center', justifyContent: 'center', zIndex: 2 },
+    miniTitle: { fontSize: 13, fontWeight: '900', color: '#fff', letterSpacing: 0.5 },
     textContainer: {
       flex: 1,
     },

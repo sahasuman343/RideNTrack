@@ -846,7 +846,8 @@ test('live ride screen offers external navigation while keeping the in-app group
   const source=readRideScreenSource();
   assert.match(source,/buildGoogleMapsNavigationUrl/);
   assert.match(source,/trip_waypoints/);
-  assert.match(source,/Navigate to \{nextWaypoint\.name\}/);
+  assert.match(source,/Navigate leg to \$\{nextWaypoint\.name\}/);
+  assert.match(source,/<MapFabStack/, "Navigate and Chat float on the map instead of taking sheet space");
   assert.match(source,/active && nextWaypoint/);
   assert.match(source,/targetWaypointIndex/);
 });
