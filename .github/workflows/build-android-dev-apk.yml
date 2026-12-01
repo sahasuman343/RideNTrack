@@ -3,7 +3,7 @@ name: Build RideNTrack Dev APK (any branch)
 # Manual: Actions > this workflow > Run workflow > pick any branch.
 # EAS profile "development-apk": the separate "RideNTrack Dev" app
 # (com.ridentrack.app.dev) with the keys from the expo.dev "development"
-# environment. Installs next to the live app.
+# environment. Runs without admin approval.
 on:
   workflow_dispatch:
 
@@ -16,10 +16,14 @@ concurrency:
 
 jobs:
   apk:
-    uses: ./.github/workflows/_eas-android-apk.yml
-    with:
-      profile: development-apk
-      lane: dev (${{ github.ref_name }})
-      label_prefix: dev
-    secrets:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    name: EAS Dev APK (${{ github.ref_name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/eas-android-build
+        with:
+          profile: development-apk
+          lane: dev (${{ github.ref_name }})
+          label_prefix: dev
+          expo_token: ${{ secrets.EXPO_TOKEN }}

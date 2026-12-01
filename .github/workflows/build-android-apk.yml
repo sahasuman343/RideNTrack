@@ -1,25 +1,120 @@
 name: Build RideNTrack APK (main, live)
 
-# Runs when a pull request is merged into main (every push to main).
-# EAS profile "preview": the RideNTrack app with the live Supabase keys from
-# the expo.dev "preview" environment.
+# Runs when a mobile-affecting PR is merged into main:
+# 1. Runs verify.yml checks
+# 2. Waits for apk-approval -> builds Preview APK (expo.dev "preview" env)
+# 3. Waits for production-approval on the same run -> builds Production APK (expo.dev "production" env)
+# 4. Tags and publishes a GitHub Release with the Production APK attached
 on:
   push:
     branches: [main]
+    paths:
+      - 'mobile/**'
+      - 'shared/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/build-android-apk.yml'
+      - '.github/actions/eas-android-build/**'
 
 permissions:
   contents: read
 
 concurrency:
-  group: ridentrack-main-apk
+  group: ridentrack-main-apk-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
-  apk:
-    uses: ./.github/workflows/_eas-android-apk.yml
-    with:
-      profile: preview
-      lane: live (main)
-      label_prefix: live
-    secrets:
-      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+  validate:
+    name: Run complete RideNTrack validation suite
+    uses: ./.github/workflows/verify.yml
+
+  preview:
+    name: Build Preview APK
+    needs: validate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: apk-approval
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/eas-android-build
+        with:
+          profile: preview
+          lane: preview (main)
+          label_prefix: preview
+          expo_token: ${{ secrets.EXPO_TOKEN }}
+
+  production:
+    name: Build Production APK
+    needs: preview
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment: production-approval
+    concurrency:
+      group: ridentrack-prod-release
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      build_id: ${{ steps.eas.outputs.build_id }}
+      app_version: ${{ steps.eas.outputs.app_version }}
+      app_build_version: ${{ steps.eas.outputs.app_build_version }}
+      artifact_name: ${{ steps.eas.outputs.artifact_name }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: eas
+        uses: ./.github/actions/eas-android-build
+        with:
+          profile: production
+          lane: production (main)
+          label_prefix: prod
+          expo_token: ${{ secrets.EXPO_TOKEN }}
+          versioned_filename: 'true'
+
+  release:
+    name: Publish GitHub Release
+    needs: production
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    concurrency:
+      group: ridentrack-github-release
+      cancel-in-progress: false
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.production.outputs.artifact_name }}
+          path: release-artifacts
+      - name: Create GitHub Release and tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_VERSION: ${{ needs.production.outputs.app_version }}
+          APP_BUILD_VERSION: ${{ needs.production.outputs.app_build_version }}
+          BUILD_ID: ${{ needs.production.outputs.build_id }}
+        run: |
+          set -euo pipefail
+          BUILD_SUFFIX="${APP_BUILD_VERSION:-${GITHUB_SHA::7}}"
+          TAG="mobile-v${APP_VERSION}-build.${BUILD_SUFFIX}"
+          TITLE="RideNTrack Android v${APP_VERSION} (build ${BUILD_SUFFIX})"
+          NOTES_FOOTER="EAS Build ID: \`${BUILD_ID}\` | Commit: \`${GITHUB_SHA}\`"
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-artifacts/* --clobber
+          else
+            gh release create "$TAG" release-artifacts/* \
+              --target "$GITHUB_SHA" \
+              --title "$TITLE" \
+              --generate-notes \
+              --notes "$NOTES_FOOTER"
+          fi
+
+          RELEASE_URL="$(gh release view "$TAG" --json url --jq .url)"
+          {
+            echo "## GitHub Release Published"
+            echo
+            echo "- **Tag:** \`${TAG}\`"
+            echo "- **Release:** ${RELEASE_URL}"
+          } >> "$GITHUB_STEP_SUMMARY"
