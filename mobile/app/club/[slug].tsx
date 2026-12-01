@@ -16,6 +16,7 @@ import { useRideTheme, radius, spacing, type RidePalette } from '../../src/theme
 import { Button, Icon, Skeleton } from '../../src/components/ui';
 import { SeriesSheet } from '../../src/components/club/SeriesSheet';
 import { ClubPlanCard } from '../../src/components/club/ClubPlanCard';
+import { ClubLeaderboard } from '../../src/components/club/ClubLeaderboard';
 
 const WEB_BASE = process.env.EXPO_PUBLIC_WEB_URL || 'https://www.ridentrack.com';
 
@@ -185,6 +186,8 @@ export default function ClubScreen() {
           )}
 
           {manage && <ClubPlanCard clubId={view.club.id} canBuy={manage} />}
+
+          {view.my_role && <ClubLeaderboard clubId={view.club.id} />}
 
           {view.my_role && (
             <View style={{ gap: spacing.sm }}>
