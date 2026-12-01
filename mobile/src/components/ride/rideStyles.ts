@@ -78,7 +78,6 @@ export const makeRideStyles = (c: RidePalette) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    sosTopButtonText: { color: '#fff', fontSize: 13, fontWeight: '900', letterSpacing: 0.5 },
 
     // Floating Apex Pin
     floatingApexPin: {
@@ -100,18 +99,7 @@ export const makeRideStyles = (c: RidePalette) =>
     apexPinTitle: { color: c.text, fontSize: 12, fontWeight: '800' },
     apexPinSub: { color: c.accent, fontSize: 9, fontWeight: '800', letterSpacing: 0.5 },
 
-    controls: { position: 'absolute', right: 14, flexDirection: 'row', gap: 8, zIndex: 25 },
-    control: {
-      backgroundColor: c.surface,
-      paddingHorizontal: 14,
-      minHeight: 40,
-      justifyContent: 'center',
-      alignItems: 'center',
-      borderRadius: radius.sm,
-      borderWidth: 1,
-      borderColor: c.border,
-    },
-    // Floating map buttons (Chat + Navigate). They sit on the map above the sheet so they take no layout space.
+    // Floating map buttons (camera on the left; alert, chat, navigate on the right). They sit on the map above the sheet so they take no layout space.
     mapFabStack: { position: 'absolute', right: 14, alignItems: 'center', gap: 12, zIndex: 26 },
     mapFab: {
       width: 56,
@@ -124,6 +112,8 @@ export const makeRideStyles = (c: RidePalette) =>
       justifyContent: 'center',
       ...elevation('floating', c),
     },
+    mapFabStackLeft: { right: undefined, left: 14 },
+    mapFabSelected: { borderColor: c.accent, backgroundColor: c.surfaceRaised },
     mapFabPrimary: { width: 64, height: 64, borderRadius: 32, backgroundColor: c.accent, borderColor: c.accent },
     mapFabBadge: {
       position: 'absolute',
@@ -151,9 +141,6 @@ export const makeRideStyles = (c: RidePalette) =>
       borderColor: c.border,
     },
     mapFabCaptionText: { color: c.text, fontSize: 9, fontWeight: '900', letterSpacing: 0.4 },
-    selected: { borderColor: c.accent, backgroundColor: c.accentSoft },
-    controlText: { color: c.text, fontSize: 13, fontWeight: '700' },
-    selectedText: { color: c.accent, fontWeight: '800' },
 
     // Floating Alert Banner
     floatingAlertBanner: {
@@ -271,6 +258,9 @@ export const makeRideStyles = (c: RidePalette) =>
     hudItem: { alignItems: 'center', flex: 1 },
     hudValue: { color: c.text, fontSize: 18, fontWeight: '900' },
     hudLabel: { color: c.muted, fontSize: 10, lineHeight: 14, fontWeight: '800', letterSpacing: 0.6, marginTop: 2 },
+    hudPeek: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 4, paddingBottom: 4, minHeight: 32 },
+    hudPeekTarget: { flex: 1, color: c.text, fontSize: 14, fontWeight: '800' },
+    hudPeekValue: { color: c.text, fontSize: 14, fontWeight: '900' },
     hudDivider: { width: 1, height: 26, backgroundColor: c.border },
 
     // Giant Glove-Friendly Action Deck (64dp+ Height Zones)
@@ -290,16 +280,10 @@ export const makeRideStyles = (c: RidePalette) =>
       gap: 10,
     },
     actionButton: { flex: 1, backgroundColor: c.surfaceRaised, borderRadius: 16, minHeight: 64, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border },
-    alertButton: { flex: 1, backgroundColor: c.surfaceRaised, borderRadius: 16, minHeight: 64, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.border },
     giantBtnIconWrap: { width: 42, height: 42, borderRadius: 10, backgroundColor: c.surface, alignItems: 'center', justifyContent: 'center' },
     giantBtnTextCol: { flex: 1, justifyContent: 'center' },
     giantBtnTitle: { color: c.text, fontSize: 14, fontWeight: '900', letterSpacing: 0.5 },
     giantBtnSubtitle: { color: c.muted, fontSize: 11, lineHeight: 15, fontWeight: '700', marginTop: 2 },
-    sosGiantBtn: { flex: 1, minHeight: 64, height: 70, borderRadius: 16 },
-    // One-row deck: icon over label so three glove-sized tiles fit across a 360dp phone.
-    deckTile: { flexDirection: 'column', justifyContent: 'center', paddingHorizontal: 6, gap: 4 },
-    deckTileTitle: { color: c.text, fontSize: 12, fontWeight: '900', letterSpacing: 0.5, textAlign: 'center' },
-    deckTileSubtitle: { color: c.muted, fontSize: 10, lineHeight: 13, fontWeight: '700', textAlign: 'center' },
 
     // Expandable Drawer Details
     drawerContent: { marginTop: 6 },

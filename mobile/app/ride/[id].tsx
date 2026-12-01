@@ -90,6 +90,7 @@ import {
 } from '../../src/lib/externalNav';
 import { gpsStatus, type TrackerMode } from '../../src/lib/gpsStatus';
 import { TripChatSheet } from '../../src/components/ride/TripChatSheet';
+import { MapFabStack } from '../../src/components/ride/MapFabStack';
 import { UpgradePromptModal } from '../../src/components/ui/UpgradePromptModal';
 import {
   detachBackgroundLocationCallbacks,
@@ -181,6 +182,8 @@ export default function LiveRideScreen() {
     if (id) track('ride_screen_opened');
   }, [id]);
 
+  // The sheet has three states: hidden (one peek line, map gets the screen), normal, and expanded (rider drawer).
+  const [sheetHidden, setSheetHidden] = useState(false);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -189,18 +192,24 @@ export default function LiveRideScreen() {
         onPanResponderRelease: (_, gestureState) => {
           if (gestureState.dy < -20 || gestureState.vy < -0.4) {
             LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-            setExpanded(true);
+            if (sheetHidden) setSheetHidden(false);
+            else setExpanded(true);
           } else if (gestureState.dy > 20 || gestureState.vy > 0.4) {
             LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
-            setExpanded(false);
+            if (expanded) setExpanded(false);
+            else setSheetHidden(true);
           }
         },
       }),
-    []
+    [expanded, sheetHidden]
   );
 
   const toggleExpanded = () => {
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
+    if (sheetHidden) {
+      setSheetHidden(false);
+      return;
+    }
     setExpanded(v => !v);
   };
 
@@ -1217,9 +1226,16 @@ export default function LiveRideScreen() {
               : `Code: ${ride.ride_code} · ${active ? 'Live' : ride.status}`}
           </Text>
         </View>
-        <TouchableOpacity accessibilityLabel="Emergency SOS" style={s.sosTopButton} onPress={() => { setModal(false); triggerSosWorkflow(); }}>
-          <Text style={s.sosTopButtonText}>SOS</Text>
-        </TouchableOpacity>
+        {/* The one SOS: hold 2s alerts the pack, a tap opens the SOS sheet (call 112, text contacts). */}
+        <HoldToConfirmButton
+          mini
+          title="SOS"
+          durationMs={2000}
+          onConfirm={broadcastSosToGroup}
+          onTap={() => { setModal(false); triggerSosWorkflow(); }}
+          accessibilityLabel="Emergency SOS"
+          style={s.sosTopButton}
+        />
         {admin && (
           <TouchableOpacity accessibilityLabel="Captain Dashboard" style={[s.square, { borderColor: theme.accent }]} onPress={() => setCaptainDashboardVisible(true)}>
             <Icon name="ribbon-outline" size="md" color={theme.accent} />
@@ -1240,26 +1256,6 @@ export default function LiveRideScreen() {
         </View>
       )}
 
-      {/* Floating Recenter Map Controls */}
-      {!attentionShowing && (
-        <View style={[s.controls, { top: floatTop }]}>
-          <TouchableOpacity
-            accessibilityLabel="Follow my location"
-            style={[s.control, follow && s.selected]}
-            disabled={!position}
-            onPress={() => {
-              lastCameraPosition.current = null;
-              setFollow(true);
-            }}
-          >
-            <Text style={[s.controlText, follow && s.selectedText]}>◎ Me</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={s.control} onPress={fitGroup}>
-            <Text style={s.controlText}>⊞ Group</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
       {/* The one alert surface. */}
       <RideAttentionBar
         items={attentionItems}
@@ -1270,38 +1266,26 @@ export default function LiveRideScreen() {
         onDismiss={dismissAttention}
       />
 
-      {/* Floating Chat + Navigate buttons. They sit on the map just above the sheet so they cost no layout space. */}
+      {/* Floating map buttons (recenter, group, alert, chat, navigate), just above the sheet. */}
       {!expanded && (
-        <View style={[s.mapFabStack, { bottom: sheetHeight + 40 }]} pointerEvents="box-none">
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={unreadChat > 0 ? `Trip Chat, ${unreadChat} new` : 'Trip Chat'}
-            style={s.mapFab}
-            onPress={openChat}
-          >
-            <Icon name="chatbubbles-outline" size="md" color={theme.text} />
-            {unreadChat > 0 && (
-              <View style={s.mapFabBadge}>
-                <Text style={s.mapFabBadgeText}>{unreadChat > 9 ? '9+' : unreadChat}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-          {active && (
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel={nextWaypoint ? `Navigate leg to ${nextWaypoint.name} in ${formatNavProviderLabel(navProvider)}` : 'Navigate Leg'}
-              accessibilityHint="Hold to switch navigation app"
-              style={[s.mapFab, s.mapFabPrimary]}
-              onPress={() => void navigateToNextWaypoint()}
-              onLongPress={() => void toggleNavProvider()}
-            >
-              <Icon name="navigate" size="lg" color={theme.onAccent} />
-              <View style={s.mapFabCaption}>
-                <Text style={s.mapFabCaptionText} numberOfLines={1}>{formatNavProviderLabel(navProvider).split(" ")[0].toUpperCase()}</Text>
-              </View>
-            </TouchableOpacity>
-          )}
-        </View>
+        <MapFabStack
+          s={s}
+          theme={theme}
+          bottom={sheetHeight + 40}
+          follow={follow}
+          canRecenter={Boolean(position)}
+          onRecenter={() => { lastCameraPosition.current = null; setFollow(true); }}
+          onFitGroup={fitGroup}
+          unreadChat={unreadChat}
+          onChat={openChat}
+          onAlert={active ? () => setModal(true) : null}
+          navigate={active ? {
+            label: nextWaypoint ? `Navigate leg to ${nextWaypoint.name} in ${formatNavProviderLabel(navProvider)}` : 'Navigate Leg',
+            provider: formatNavProviderLabel(navProvider),
+            onPress: () => void navigateToNextWaypoint(),
+            onLongPress: () => void toggleNavProvider(),
+          } : null}
+        />
       )}
 
       {/* Bottom Console Sheet: Glanceable Telemetry & Giant 64dp+ Action Deck */}
@@ -1312,7 +1296,7 @@ export default function LiveRideScreen() {
         <View {...panResponder.panHandlers}>
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityLabel={expanded ? 'Collapse rider drawer' : 'Swipe up or tap to expand rider drawer'}
+            accessibilityLabel={sheetHidden ? 'Show ride panel' : expanded ? 'Collapse rider drawer' : 'Swipe up or tap to expand rider drawer, swipe down to hide'}
             onPress={toggleExpanded}
             style={s.sheetHeader}
             activeOpacity={0.8}
@@ -1329,28 +1313,18 @@ export default function LiveRideScreen() {
                 distanceCoveredMeters={hudDistanceCovered}
                 currentSpeedKmh={currentSpeedKmh}
                 onOpenStats={() => setStatsModalVisible(true)}
+                compact={sheetHidden}
               />
             )}
           </TouchableOpacity>
         </View>
 
-        {/* Giant Glove-Friendly Action Deck (Min 64dp Touch Targets). One row: Navigate and Chat float on the map. */}
-        {active && (
+        {/* Giant Glove-Friendly Action Deck (Min 64dp Touch Targets). Only Regroup is left here: alert, chat, navigate and the camera float on the map, SOS lives in the top bar. */}
+        {active && !sheetHidden && (
           <View style={s.giantActionDeck}>
             <View style={s.actionGridRow}>
               <TouchableOpacity
-                style={[s.giantActionBtn, s.alertButton, s.deckTile]}
-                onPress={() => setModal(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Broadcast alert to group"
-              >
-                <Icon name="megaphone-outline" size="lg" color={theme.text} />
-                <Text style={s.deckTileTitle} numberOfLines={1}>ALERT</Text>
-                <Text style={s.deckTileSubtitle} numberOfLines={1}>Broadcast</Text>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[s.giantActionBtn, s.actionButton, s.deckTile]}
+                style={s.giantActionBtn}
                 onPress={() => {
                   if (arrivingRegroupPoint) {
                     void confirmArrival(arrivingRegroupPoint.id);
@@ -1363,20 +1337,14 @@ export default function LiveRideScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Regroup drop marker"
               >
-                <Icon name="flag-outline" size="lg" color={theme.text} />
-                <Text style={s.deckTileTitle} numberOfLines={1}>REGROUP</Text>
-                <Text style={s.deckTileSubtitle} numberOfLines={1}>{arrivingRegroupPoint ? 'Confirm Arrival' : 'Drop Marker'}</Text>
+                <View style={s.giantBtnIconWrap}>
+                  <Icon name="flag-outline" size="lg" color={theme.text} />
+                </View>
+                <View style={s.giantBtnTextCol}>
+                  <Text style={s.giantBtnTitle}>REGROUP</Text>
+                  <Text style={s.giantBtnSubtitle}>{arrivingRegroupPoint ? 'Confirm Arrival' : 'Drop Marker'}</Text>
+                </View>
               </TouchableOpacity>
-
-              {/* Hold-to-Confirm Emergency SOS (2s Radial Countdown) */}
-              <HoldToConfirmButton
-                onConfirm={broadcastSosToGroup}
-                durationMs={2000}
-                title="SOS"
-                confirmTitle="SOS DISPATCHED"
-                style={s.sosGiantBtn}
-                compact
-              />
             </View>
           </View>
         )}
