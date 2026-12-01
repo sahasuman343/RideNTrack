@@ -463,6 +463,7 @@ export * from './roadReports';
 export * from './voice';
 export * from './rideNow';
 export * from './meetingPoint';
+export * from './ridesNearby';
 export * from './i18n';
 export * from './performance';
 export * from './crashTuning';
