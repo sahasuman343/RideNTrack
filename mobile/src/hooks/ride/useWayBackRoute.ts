@@ -37,8 +37,10 @@ export function useWayBackRoute(params: {
   latest.current = position;
   const stopKey = stop ? `${stop.latitude.toFixed(5)},${stop.longitude.toFixed(5)}` : null;
 
-  // A new target stop invalidates the old line.
+  // A new target stop invalidates the old line, and any request still out for the old stop.
   useEffect(() => {
+    inFlight.current?.abort();
+    inFlight.current = null;
     lastFetch.current = null;
     setWayBack(null);
   }, [stopKey]);

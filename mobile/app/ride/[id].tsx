@@ -253,6 +253,7 @@ export default function LiveRideScreen() {
   const [upcomingWaypoints, setUpcomingWaypoints] = useState<Array<{ name: string; latitude: number; longitude: number; provider_place_id?: string | null; sequence: number; waypoint_type?: string | null }>>([]);
   const [targetWaypointIndex, setTargetWaypointIndex] = useState(0);
   const nextWaypoint = upcomingWaypoints[targetWaypointIndex] || null;
+  const passedFixes = useRef(0);
   const [announcementModal, setAnnouncementModal] = useState(false);
   const [customAnnouncement, setCustomAnnouncement] = useState('');
   const [captainDashboardVisible, setCaptainDashboardVisible] = useState(false);
@@ -406,7 +407,7 @@ export default function LiveRideScreen() {
 
   const deviationLimit = ride?.route_deviation_threshold_meters || 500;
   const riderFeatures = useRiderFeatures({
-    points, userId, now, rideStatus: ride?.status, packFormation,
+    points, userId, now, rideStatus: ride?.status, routeCoordinates: route?.geometry?.coordinates,
     offRouteLimitMeters: deviationLimit, separationThresholdMeters: ride?.rider_behind_threshold_meters || 1000,
   });
 
@@ -588,8 +589,10 @@ export default function LiveRideScreen() {
   useEffect(() => {
     if (!position || !nextWaypoint || targetWaypointIndex >= upcomingWaypoints.length - 1) return;
     // Rode past a stop without entering its 250 m circle (another road, a missed turn): skip it quietly.
+    // Needs 3 fixes in a row, so GPS jitter on a route that loops near itself cannot skip a stop.
     const byProgress = nextStopIndexByProgress(position, upcomingWaypoints.map(w => ({ lat: w.latitude, lng: w.longitude })), targetWaypointIndex, route?.geometry?.coordinates, deviationLimit);
-    if (byProgress > targetWaypointIndex) { setTargetWaypointIndex(byProgress); return; }
+    passedFixes.current = byProgress > targetWaypointIndex ? passedFixes.current + 1 : 0;
+    if (passedFixes.current >= 3) { passedFixes.current = 0; setTargetWaypointIndex(byProgress); return; }
     const distance = distanceMeters(position, { lat: nextWaypoint.latitude, lng: nextWaypoint.longitude });
     if (distance < 250) {
       const arrivedName = nextWaypoint.name;

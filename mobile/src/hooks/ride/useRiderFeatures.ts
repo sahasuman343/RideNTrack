@@ -1,8 +1,8 @@
 import { useMemo } from 'react';
-import { getRiderLiveStatus, nearestRiderMeters, riderGapTone, riderPresence, type PackRiderProgress } from '@ridentrack/shared';
+import { calculatePackFormation, getRiderLiveStatus, nearestRiderMeters, riderGapTone, riderPresence } from '@ridentrack/shared';
 import type { RiderFeatureCollection } from '../../components/ride/RideMap';
 
-type RiderPoint = { user_id: string; display_name?: string | null; lat: number; lng: number; timestamp: string; speed?: number | null; is_active?: boolean };
+type RiderPoint = { user_id: string; display_name?: string; lat: number; lng: number; timestamp: string; speed?: number | null; is_active?: boolean };
 
 /**
  * Rider dots for the map. Each one carries a gap tone for its pulse: "far"
@@ -15,15 +15,23 @@ export function useRiderFeatures(params: {
   userId: string | null | undefined;
   now: number;
   rideStatus: string | undefined;
-  packFormation: PackRiderProgress[];
+  /** Planned route as [lng, lat] pairs, for pack order and gaps. */
+  routeCoordinates: number[][] | null | undefined;
   offRouteLimitMeters: number;
   separationThresholdMeters: number;
 }): RiderFeatureCollection {
-  const { points, userId, now, rideStatus, packFormation, offRouteLimitMeters, separationThresholdMeters } = params;
+  const { points, userId, now, rideStatus, routeCoordinates, offRouteLimitMeters, separationThresholdMeters } = params;
   return useMemo<RiderFeatureCollection>(() => {
     const valid = points.filter(p => typeof p?.lng === 'number' && typeof p?.lat === 'number' && Number.isFinite(p.lng) && Number.isFinite(p.lat));
-    const pack = new Map(packFormation.map(p => [p.userId, p]));
-    const nearest = packFormation.length ? null : nearestRiderMeters(valid);
+    // Gaps are measured between live riders only: a stale last fix between two
+    // live riders must not make the one behind look close to the pack.
+    const live = valid.filter(p => {
+      const status = getRiderLiveStatus(p, rideStatus, now).status;
+      return status !== 'disconnected' && status !== 'completed';
+    });
+    const hasRoute = Array.isArray(routeCoordinates) && routeCoordinates.length >= 2;
+    const pack = new Map(hasRoute ? calculatePackFormation(live, routeCoordinates, separationThresholdMeters).map(p => [p.userId, p]) : []);
+    const nearest = hasRoute ? null : nearestRiderMeters(live);
     return {
       type: 'FeatureCollection',
       features: valid.map(p => {
@@ -53,5 +61,5 @@ export function useRiderFeatures(params: {
         };
       }),
     };
-  }, [points, userId, now, rideStatus, packFormation, offRouteLimitMeters, separationThresholdMeters]);
+  }, [points, userId, now, rideStatus, routeCoordinates, offRouteLimitMeters, separationThresholdMeters]);
 }
