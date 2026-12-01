@@ -25,22 +25,31 @@ BEGIN
              coalesce(p.display_name, 'Captain') AS organizer_name,
              c.name AS club_name,
              (SELECT count(*) FROM public.ride_participants rp WHERE rp.ride_id = r.id AND rp.is_active) AS rider_count,
-             r.max_participants,
+             -- Paid rides may cap places through registration instead.
+             CASE WHEN coalesce(r.registration_fee_paise, 0) > 0 THEN coalesce(r.max_participants, r.registration_capacity) ELSE r.max_participants END AS max_participants,
              coalesce(r.registration_fee_paise, 0) > 0 AS paid,
              EXISTS (SELECT 1 FROM public.ride_participants rp WHERE rp.ride_id = r.id AND rp.user_id = auth.uid() AND rp.is_active) AS joined
         FROM public.rides r
         JOIN LATERAL (
-          -- Distance to wherever the group gathers: the meetup stop if any, else the start.
-          SELECT min(6371 * 2 * asin(sqrt(
-                   power(sin(radians(pt.lat - p_lat) / 2), 2) +
-                   cos(radians(p_lat)) * cos(radians(pt.lat)) * power(sin(radians(pt.lng - p_lng) / 2), 2)))) AS km,
-                 bool_or(pt.is_meetup) FILTER (WHERE pt.is_meetup) AS from_meetup
+          -- Distance to the nearer of the start and any meetup stop, and which one it was.
+          SELECT pt.km, pt.is_meetup AS from_meetup
             FROM (
-              SELECT (r.origin_coords->>1)::double precision AS lat, (r.origin_coords->>0)::double precision AS lng, false AS is_meetup
-               WHERE jsonb_typeof(r.origin_coords) = 'array'
-              UNION ALL
-              SELECT w.latitude, w.longitude, true FROM public.trip_waypoints w WHERE w.ride_id = r.id AND w.waypoint_type = 'meetup'
+              SELECT 6371 * 2 * asin(sqrt(
+                       power(sin(radians(q.lat - p_lat) / 2), 2) +
+                       cos(radians(p_lat)) * cos(radians(q.lat)) * power(sin(radians(q.lng - p_lng) / 2), 2))) AS km,
+                     q.is_meetup
+                FROM (
+                  -- A malformed start (not two numbers) is skipped, never an error for everyone.
+                  SELECT (r.origin_coords->>1)::double precision AS lat, (r.origin_coords->>0)::double precision AS lng, false AS is_meetup
+                   WHERE jsonb_typeof(r.origin_coords) = 'array' AND jsonb_array_length(r.origin_coords) = 2
+                     AND jsonb_typeof(r.origin_coords->0) = 'number' AND jsonb_typeof(r.origin_coords->1) = 'number'
+                  UNION ALL
+                  SELECT w.latitude, w.longitude, true FROM public.trip_waypoints w WHERE w.ride_id = r.id AND w.waypoint_type = 'meetup'
+                ) q
+               WHERE q.lat BETWEEN -90 AND 90 AND q.lng BETWEEN -180 AND 180
             ) pt
+           ORDER BY pt.km
+           LIMIT 1
         ) d ON true
         LEFT JOIN public.profiles p ON p.id = r.admin_id
         LEFT JOIN public.clubs c ON c.id = r.club_id
