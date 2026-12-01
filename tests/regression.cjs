@@ -2245,7 +2245,9 @@ test('Profile and Garage delivers rider card, telemetry stats split, primary ste
   // Sign out and build version footer
   assert.match(profileSource, /signOutBtn/);
   assert.match(profileSource, /Sign Out/);
-  assert.match(profileSource, /Apex Horizon v2\.4\.0/);
+  // The footer shows the real app name and version, not a placeholder brand.
+  assert.match(profileSource, /RideNTrack v\{Constants\.expoConfig\?\.version/);
+  assert.doesNotMatch(profileSource, /Apex Horizon/);
 });
 
 
