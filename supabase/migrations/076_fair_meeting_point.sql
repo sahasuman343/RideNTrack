@@ -32,7 +32,8 @@ BEGIN
     DELETE FROM public.ride_start_points WHERE ride_id = p_ride_id AND user_id = auth.uid();
     RETURN;
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rides WHERE id = p_ride_id AND status = 'planned') THEN
+  -- Locked, so ending the ride (which deletes start points) cannot slip in between.
+  IF NOT EXISTS (SELECT 1 FROM public.rides WHERE id = p_ride_id AND status = 'planned' FOR SHARE) THEN
     RAISE EXCEPTION 'Start points can only be set before the ride starts' USING ERRCODE = '22023';
   END IF;
   IF p_lat NOT BETWEEN -90 AND 90 OR p_lng NOT BETWEEN -180 AND 180 THEN
@@ -69,29 +70,39 @@ $$;
 -- Captain sets (or moves) the trip's single meetup stop, right after the start.
 CREATE OR REPLACE FUNCTION public.set_trip_meeting_point(p_ride_id uuid, p_name text, p_address text, p_lat double precision, p_lng double precision, p_place_id text DEFAULT NULL)
 RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path = public AS $$
-DECLARE v_id uuid; v_origin_seq integer; v_name text := left(coalesce(nullif(trim(p_name), ''), 'Meeting point'), 120);
+DECLARE v_id uuid; v_origin_seq integer; v_meet_seq integer; v_name text := left(coalesce(nullif(trim(p_name), ''), 'Meeting point'), 120);
 BEGIN
   IF auth.uid() IS NULL THEN RAISE EXCEPTION 'Authentication required' USING ERRCODE = '28000'; END IF;
   IF NOT EXISTS (SELECT 1 FROM public.rides WHERE id = p_ride_id AND admin_id = auth.uid())
      AND NOT public.is_ride_leadership(p_ride_id, auth.uid()) THEN
     RAISE EXCEPTION 'Only the captain can set the meeting point' USING ERRCODE = '42501';
   END IF;
-  IF NOT EXISTS (SELECT 1 FROM public.rides WHERE id = p_ride_id AND status = 'planned') THEN
-    RAISE EXCEPTION 'The meeting point can only change before the ride starts' USING ERRCODE = '22023';
-  END IF;
   IF p_lat IS NULL OR p_lng IS NULL OR p_lat NOT BETWEEN -90 AND 90 OR p_lng NOT BETWEEN -180 AND 180 THEN
     RAISE EXCEPTION 'Invalid location' USING ERRCODE = '22023';
   END IF;
-  PERFORM 1 FROM public.rides WHERE id = p_ride_id FOR UPDATE;
+  -- Lock first, then check, so a ride starting at the same moment cannot be missed.
+  IF NOT EXISTS (SELECT 1 FROM public.rides WHERE id = p_ride_id AND status = 'planned' FOR UPDATE) THEN
+    RAISE EXCEPTION 'The meeting point can only change before the ride starts' USING ERRCODE = '22023';
+  END IF;
 
-  SELECT id INTO v_id FROM public.trip_waypoints WHERE ride_id = p_ride_id AND waypoint_type = 'meetup' ORDER BY sequence LIMIT 1;
+  SELECT coalesce(min(sequence) FILTER (WHERE waypoint_type = 'origin'), -1) INTO v_origin_seq
+    FROM public.trip_waypoints WHERE ride_id = p_ride_id;
+  SELECT id, sequence INTO v_id, v_meet_seq FROM public.trip_waypoints WHERE ride_id = p_ride_id AND waypoint_type = 'meetup' ORDER BY sequence LIMIT 1;
   IF v_id IS NOT NULL THEN
+    IF v_meet_seq <> v_origin_seq + 1 THEN
+      -- Move the meetup back to right after the start, shifting the stops in between
+      -- one place later. Via negative numbers, because (ride_id, sequence) is unique.
+      UPDATE public.trip_waypoints SET sequence = -1000000 WHERE id = v_id;
+      UPDATE public.trip_waypoints SET sequence = -sequence - 2
+       WHERE ride_id = p_ride_id AND sequence > v_origin_seq AND sequence < v_meet_seq;
+      UPDATE public.trip_waypoints SET sequence = -sequence - 1
+       WHERE ride_id = p_ride_id AND sequence < -1 AND sequence > -1000000;
+      UPDATE public.trip_waypoints SET sequence = v_origin_seq + 1 WHERE id = v_id;
+    END IF;
     UPDATE public.trip_waypoints SET name = v_name, address = left(coalesce(nullif(trim(p_address), ''), v_name), 300),
            latitude = p_lat, longitude = p_lng, provider_place_id = left(p_place_id, 200)
      WHERE id = v_id;
   ELSE
-    SELECT coalesce(min(sequence) FILTER (WHERE waypoint_type = 'origin'), -1) INTO v_origin_seq
-      FROM public.trip_waypoints WHERE ride_id = p_ride_id;
     -- Make room after the start. Two steps, because (ride_id, sequence) is unique.
     UPDATE public.trip_waypoints SET sequence = -sequence - 2 WHERE ride_id = p_ride_id AND sequence > v_origin_seq;
     UPDATE public.trip_waypoints SET sequence = -sequence - 1 WHERE ride_id = p_ride_id AND sequence < -1;
