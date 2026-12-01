@@ -1,0 +1,161 @@
+name: EAS Android Build
+description: Build an Android APK/AAB on EAS, download the artifact, and upload it to the workflow run.
+
+inputs:
+  profile:
+    description: EAS build profile in mobile/eas.json
+    required: true
+  lane:
+    description: Human label for the build summary
+    required: true
+  label_prefix:
+    description: Prefix for non-versioned artifact file names
+    required: true
+  expo_token:
+    description: Expo access token (EXPO_TOKEN)
+    required: true
+  versioned_filename:
+    description: Use RideNTrack-v<appVersion>-build.<appBuildVersion>.<ext> for the artifact filename
+    required: false
+    default: 'false'
+
+outputs:
+  build_id:
+    description: EAS build ID
+    value: ${{ steps.eas_build.outputs.build_id }}
+  app_version:
+    description: App version string from the EAS build
+    value: ${{ steps.eas_build.outputs.app_version }}
+  app_build_version:
+    description: Android versionCode from the EAS build
+    value: ${{ steps.eas_build.outputs.app_build_version }}
+  artifact_name:
+    description: Uploaded GitHub Actions artifact name
+    value: ${{ steps.download.outputs.artifact_name }}
+  artifact_path:
+    description: Downloaded binary path relative to workspace
+    value: ${{ steps.download.outputs.artifact_path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Check EXPO_TOKEN
+      shell: bash
+      env:
+        EXPO_TOKEN: ${{ inputs.expo_token }}
+      run: |
+        if [ -z "$EXPO_TOKEN" ]; then
+          echo "::error::EXPO_TOKEN is empty. Set EXPO_TOKEN as a Repository secret (for un-gated dev builds) and/or in the target GitHub Environment."
+          exit 1
+        fi
+
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 24
+        cache: npm
+
+    - name: Install workspace dependencies
+      shell: bash
+      run: npm ci --ignore-scripts
+
+    - name: Install pinned EAS CLI
+      shell: bash
+      run: npm install --global eas-cli@27.11.0
+
+    - name: Start Android build on EAS
+      id: eas_build
+      shell: bash
+      working-directory: mobile
+      env:
+        EAS_PROFILE: ${{ inputs.profile }}
+        EXPO_TOKEN: ${{ inputs.expo_token }}
+      run: |
+        eas build --platform android --profile "$EAS_PROFILE" --non-interactive --wait --verbose-logs --build-logger-level debug --json > "$RUNNER_TEMP/eas-build.json"
+        node -e "
+          const fs = require('node:fs');
+          const value = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/eas-build.json', 'utf8'));
+          const build = Array.isArray(value) ? value[0] : value;
+          const b = build?.build ?? build;
+          const id = b?.id;
+          if (!id) throw new Error('EAS CLI did not return a build ID');
+          const appConfig = JSON.parse(fs.readFileSync('app.json', 'utf8'));
+          const appVersion = String(b?.appVersion ?? appConfig?.expo?.version ?? '1.0.0');
+          const appBuildVersion = String(b?.appBuildVersion ?? '');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'build_id=' + id + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'app_version=' + appVersion + '\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'app_build_version=' + appBuildVersion + '\n');
+        "
+
+    - name: Download Android build artifact from EAS
+      id: download
+      shell: bash
+      working-directory: mobile
+      env:
+        EXPO_TOKEN: ${{ inputs.expo_token }}
+        BUILD_ID: ${{ steps.eas_build.outputs.build_id }}
+        APP_VERSION: ${{ steps.eas_build.outputs.app_version }}
+        APP_BUILD_VERSION: ${{ steps.eas_build.outputs.app_build_version }}
+        LABEL_PREFIX: ${{ inputs.label_prefix }}
+        VERSIONED_FILENAME: ${{ inputs.versioned_filename }}
+      run: |
+        eas build:download --build-id "$BUILD_ID" --json > "$RUNNER_TEMP/eas-download.json"
+        SRC_PATH="$(node -e "
+          const fs = require('node:fs');
+          const result = JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP + '/eas-download.json', 'utf8'));
+          if (!result.path) throw new Error('EAS CLI did not return the downloaded build path');
+          process.stdout.write(result.path);
+        ")"
+        EXT="$(node -e "
+          const path = require('node:path');
+          process.stdout.write(path.extname(process.argv[1]) || '.apk');
+        " "$SRC_PATH")"
+
+        if [ "$VERSIONED_FILENAME" = "true" ] && [ -n "$APP_BUILD_VERSION" ]; then
+          FILE_STEM="RideNTrack-v${APP_VERSION}-build.${APP_BUILD_VERSION}"
+        else
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            LABEL="$GITHUB_REF_NAME"
+          else
+            LABEL="${LABEL_PREFIX}-${GITHUB_REF_NAME}-${GITHUB_SHA::7}"
+          fi
+          BUILD_LABEL="$(echo "$LABEL" | tr -c 'A-Za-z0-9._-' '-' | sed 's/-*$//')"
+          FILE_STEM="RideNTrack-${BUILD_LABEL}"
+        fi
+
+        DEST_FILE="${FILE_STEM}${EXT}"
+        cp "$SRC_PATH" "${{ github.workspace }}/${DEST_FILE}"
+        echo "artifact_path=${DEST_FILE}" >> "$GITHUB_OUTPUT"
+        echo "artifact_name=${FILE_STEM}" >> "$GITHUB_OUTPUT"
+
+    - name: Upload build artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ steps.download.outputs.artifact_name }}
+        path: ${{ steps.download.outputs.artifact_path }}
+        if-no-files-found: error
+        retention-days: 30
+
+    - name: Publish build details
+      if: always()
+      shell: bash
+      env:
+        EAS_PROFILE: ${{ inputs.profile }}
+        LANE: ${{ inputs.lane }}
+        BUILD_ID: ${{ steps.eas_build.outputs.build_id }}
+        APP_VERSION: ${{ steps.eas_build.outputs.app_version }}
+        APP_BUILD_VERSION: ${{ steps.eas_build.outputs.app_build_version }}
+        ARTIFACT_NAME: ${{ steps.download.outputs.artifact_name }}
+      run: |
+        {
+          echo "## RideNTrack Android Build (${LANE})"
+          echo
+          echo "- **${GITHUB_REF_TYPE}:** \`${GITHUB_REF_NAME}\`"
+          echo "- **Commit:** \`${GITHUB_SHA}\`"
+          echo "- **EAS build ID:** \`${BUILD_ID:-not available}\`"
+          echo "- **EAS profile:** \`${EAS_PROFILE}\`"
+          echo "- **Version:** \`${APP_VERSION:-unknown}\` (build \`${APP_BUILD_VERSION:-unknown}\`)"
+          echo "- **Artifact:** \`${ARTIFACT_NAME:-not available}\`"
+          echo
+          echo "Download the build from this workflow run's **Artifacts** section."
+        } >> "$GITHUB_STEP_SUMMARY"
