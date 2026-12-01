@@ -1,9 +1,32 @@
 # Website waitlist
 
 The form on the home page and `/waitlist` lets anyone join the launch waitlist.
-Everyone who **confirms their email** gets early access to the app before it launches.
+Everyone who **confirms their email** gets early access to the app before it launches,
+and **3 months of Pro free** (the launch offer, below).
 (An earlier offer of free Pro for the first 10 was dropped; the database still
 returns `early` for the first 10 confirmations, but no page or email uses it.)
+
+## Launch offer: 3 months of Pro
+
+`079_waitlist_launch_offer.sql` adds `claim_waitlist_offer()`. The app (on the
+tab screens) and the website (on any signed-in page) call it once after
+sign-in. When the account's **verified** email matches a **confirmed**
+waitlist signup, the rider gets 90 days of code Pro (`promo_pro_until`, the
+same as coupon codes), starting from that first sign-in. The app shows a
+"3 months of Pro, on us" note.
+
+- Each waitlist email can claim it once (`waitlist_signups.offer_claimed_at`),
+  so deleting the account and signing up again doesn't give it twice.
+- Riders who already have code Pro get the 90 days added on top.
+- Paid Pro is never touched, and the offer ends by itself.
+- To stop the offer for new sign-ins, turn off the `waitlist_launch_offer`
+  app flag. Riders who already claimed it keep their Pro.
+
+```sql
+-- Who has claimed the launch offer.
+SELECT email, confirmed_at, offer_claimed_at FROM public.waitlist_signups
+ WHERE offer_claimed_at IS NOT NULL ORDER BY offer_claimed_at;
+```
 
 ## How it works
 

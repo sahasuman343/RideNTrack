@@ -2,7 +2,8 @@
 // The web form sends the email, an optional name and a Cloudflare Turnstile
 // token. The function checks the token, then calls join_waitlist (service role,
 // rate limited per network) and emails a confirmation link through Resend.
-// Everyone who confirms gets early access to the app.
+// Everyone who confirms gets early access to the app and 3 months of Pro free
+// (claimed on first sign-in, see 079_waitlist_launch_offer.sql).
 // Setup and secrets: docs/features/waitlist.md
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { clientIp, confirmationEmail, EMAIL_SHAPE, ipHash, RESEND_URL, verifyTurnstile } from '../_shared/waitlist.ts';

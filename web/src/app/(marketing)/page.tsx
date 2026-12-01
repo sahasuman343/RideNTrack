@@ -115,7 +115,7 @@ export default function Home() {
           <div>
             <p className="eyebrow-label">Waitlist</p>
             <h2 id="waitlist-heading" className="display mt-3 text-3xl sm:text-4xl">Get the app <em>early.</em></h2>
-            <p className="mt-3 max-w-md text-muted">The phone app is on its way. Join the waitlist and get early access to the app before it launches.</p>
+            <p className="mt-3 max-w-md text-muted">The phone app is on its way. Join the waitlist and get early access to the app, plus 3 months of Pro free when it launches.</p>
           </div>
           <WaitlistForm headingId="waitlist-heading" />
         </div>

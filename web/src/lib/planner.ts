@@ -6,6 +6,15 @@ import { PLAN_LIMITS, profileTier, type SubscriptionTier } from '@ridentrack/sha
 import { supabase } from '@/lib/supabase';
 
 /** Returns the signed-in session, sending signed-out visitors to /login. */
+// Launch offer: a confirmed waitlist email gets 3 months of Pro on first
+// sign-in. Asked once per page load; the server grants it once ever.
+const offerAsked = new Set<string>();
+function claimLaunchOffer(userId: string) {
+  if (offerAsked.has(userId)) return;
+  offerAsked.add(userId);
+  void supabase.rpc('claim_waitlist_offer').then(() => {}, () => {});
+}
+
 export function useRequiredSession(): Session | null {
   const router = useRouter();
   const [session, setSession] = useState<Session | null>(null);
@@ -14,7 +23,7 @@ export function useRequiredSession(): Session | null {
     supabase.auth.getSession().then(({ data }) => {
       if (cancelled) return;
       if (!data.session) router.replace('/login?next=' + encodeURIComponent(window.location.pathname));
-      else setSession(data.session);
+      else { setSession(data.session); claimLaunchOffer(data.session.user.id); }
     });
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, next) => {
       if (!next) router.replace('/login');
