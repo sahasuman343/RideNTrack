@@ -224,7 +224,8 @@ export default function LiveRideScreen() {
   // not restart GPS when the ride row refreshes with the same coordinates.
   const destinationRef = useRef<{ latitude: number; longitude: number } | null>(null);
   {
-    const coords = ride?.destination_coords;
+    // A "Ride now" ride has no destination: never auto-stop at the start point.
+    const coords = ride?.open_ended ? null : ride?.destination_coords;
     destinationRef.current = Array.isArray(coords) && validCoordinates(coords[1], coords[0])
       ? { latitude: coords[1], longitude: coords[0] }
       : null;
@@ -623,7 +624,7 @@ export default function LiveRideScreen() {
   // The HUD reads throttled values: at most one repaint a second.
   const hudPosition = useThrottledValue(position, perf.hudIntervalMs);
   // Board colour: green when the road to the next stop is a highway, blue in the city.
-  const nextLegTarget = nextWaypoint ?? (Array.isArray(ride?.destination_coords) ? { latitude: ride.destination_coords[1], longitude: ride.destination_coords[0] } : null);
+  const nextLegTarget = nextWaypoint ?? (!ride?.open_ended && Array.isArray(ride?.destination_coords) ? { latitude: ride.destination_coords[1], longitude: ride.destination_coords[0] } : null);
   const nextLegRoad = useNextLegRoad({ position: hudPosition, stop: nextLegTarget, online: sync.isOnline, token: MAPBOX_TOKEN });
 
   // Off route: the rider's own dashed way back to the next stop. The group's line never changes.
@@ -714,7 +715,7 @@ export default function LiveRideScreen() {
       setRoute(ride.route_geometry);
       return;
     }
-    if (!ride || !Array.isArray(ride.origin_coords) || !Array.isArray(ride.destination_coords) || !MAPBOX_TOKEN) return;
+    if (!ride || ride.open_ended || !Array.isArray(ride.origin_coords) || !Array.isArray(ride.destination_coords) || !MAPBOX_TOKEN) return;
     const controller = new AbortController();
     const load = async () => {
       const response = await fetch(

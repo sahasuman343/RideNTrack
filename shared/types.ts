@@ -54,6 +54,8 @@ export interface Ride {
   estimated_distance_meters?: number | null;
   /** F15: the club this ride belongs to. */
   club_id?: string | null;
+  /** "Ride now": started with one tap, no fixed destination or route. */
+  open_ended?: boolean;
   estimated_duration_seconds?: number | null;
   route_deviation_threshold_meters?: number;
   rider_behind_threshold_meters?: number;
@@ -459,6 +461,7 @@ export * from './lockScreen';
 export * from './touringKnowledge';
 export * from './roadReports';
 export * from './voice';
+export * from './rideNow';
 export * from './i18n';
 export * from './performance';
 export * from './crashTuning';
