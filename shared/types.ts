@@ -465,6 +465,7 @@ export * from './rideNow';
 export * from './meetingPoint';
 export * from './ridesNearby';
 export * from './leaderboard';
+export * from './launchOffer';
 export * from './i18n';
 export * from './performance';
 export * from './crashTuning';

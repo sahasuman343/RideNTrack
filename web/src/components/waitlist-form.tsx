@@ -92,7 +92,7 @@ export default function WaitlistForm({ headingId }: { headingId?: string }) {
   if (done) {
     return (
       <div role="status" className="notice">
-        <p><strong className="text-fg">Check your email.</strong> We sent a link to {done.email}. Open it to confirm your place and get early access to the app.</p>
+        <p><strong className="text-fg">Check your email.</strong> We sent a link to {done.email}. Open it to confirm your place and get early access to the app and 3 months of Pro free.</p>
       </div>
     );
   }

@@ -46,12 +46,14 @@ export function confirmationEmail(input: { to: string; from: string; siteUrl: st
     '',
     link,
     '',
-    'Everyone who confirms gets early access to the app before it launches.',
+    'Everyone who confirms gets early access to the app before it launches, and 3 months of Pro free.',
+    'Pro starts the first time you sign in to the app with this email.',
     'The link works for 7 days. If you didn’t ask to join, ignore this email and nothing happens.',
   ].join('\n');
   const html = `<p>Confirm your place on the rideNtrack waitlist:</p>`
     + `<p><a href="${link}">Confirm my email</a></p>`
-    + `<p>Everyone who confirms gets early access to the app before it launches.</p>`
+    + `<p>Everyone who confirms gets early access to the app before it launches, and 3 months of Pro free.</p>`
+    + `<p>Pro starts the first time you sign in to the app with this email.</p>`
     + `<p>The link works for 7 days. If you didn’t ask to join, ignore this email and nothing happens.</p>`;
   return { from: input.from, to: [input.to], subject: 'Confirm your rideNtrack waitlist place', text, html, link };
 }

@@ -40,5 +40,9 @@ test('confirmation email links to /waitlist/confirm with the token', () => {
   assert.ok(m.text.includes(m.link) && m.html.includes(m.link));
   assert.match(m.text, /Everyone who confirms gets early access to the app/);
   assert.match(m.html, /early access to the app/);
-  assert.doesNotMatch(m.text + m.html, /Pro free|first 10/);
+  // Launch offer: 3 months of Pro for everyone who confirms (not the old first-10 offer).
+  assert.match(m.text, /3 months of Pro free/);
+  assert.match(m.html, /3 months of Pro free/);
+  assert.match(m.text, /first time you sign in to the app with this email/);
+  assert.doesNotMatch(m.text + m.html, /first 10/);
 });

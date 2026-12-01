@@ -7,12 +7,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRideTheme } from '../../src/theme';
 import { ActiveRideBanner } from '../../src/components/ActiveRideBanner';
 import { useT } from '../../src/hooks/useLocale';
+import { useLaunchOffer } from '../../src/hooks/useLaunchOffer';
 
 export default function TabsLayout() {
-  const { session, loading } = useAuth();
+  const { session, loading, reloadProfile } = useAuth();
   const theme = useRideTheme();
   const insets = useSafeAreaInsets();
   const t = useT();
+  useLaunchOffer(session?.user.id, reloadProfile);
   if (loading) return null;
   if (!session) return <Redirect href="/(auth)/login" />;
 
