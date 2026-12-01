@@ -17,6 +17,7 @@ import { supabase } from '../../src/lib/supabase';
 import { useRideTheme, RidePalette, radius, spacing } from '../../src/theme';
 import { useAuth } from '../../src/hooks/useAuth';
 import { Icon, LiveDot } from '../../src/components/ui';
+import { RidesNearby } from '../../src/components/join/RidesNearby';
 
 export default function JoinRideScreen() {
   const params = useLocalSearchParams<{ code?: string; token?: string; rideId?: string }>();
@@ -409,6 +410,7 @@ export default function JoinRideScreen() {
             </View>
           </>
         )}
+        <RidesNearby />
       </ScrollView>
 
       {/* Sticky Bottom Action Deck (64dp Glove Operable) */}

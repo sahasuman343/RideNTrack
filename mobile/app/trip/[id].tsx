@@ -93,6 +93,7 @@ import { useFlag } from '../../src/hooks/useFeatureFlags';
 import { InviteCard } from '../../src/components/InviteCard';
 import { ClubRideRow } from '../../src/components/club/ClubRideRow';
 import { RegistrationCard } from '../../src/components/trip/RegistrationCard';
+import { MeetingPointCard } from '../../src/components/trip/MeetingPointCard';
 
 export default function TripWorkspaceScreen() {
   const { id = '' } = useLocalSearchParams<{ id: string }>();
@@ -1592,6 +1593,16 @@ export default function TripWorkspaceScreen() {
               <RideReadyCard items={readiness.items} summary={readiness.summary} onFix={item => void readiness.fix(item)} footnote={batteryFootnote} />
             )}
             <RegistrationCard rideId={trip.id} isCaptain={isAdmin} planned={trip.status === 'planned'} />
+            {trip.status === 'planned' && (
+              <MeetingPointCard
+                rideId={trip.id}
+                isCaptain={isAdmin || roster.some(r => r.user_id === user?.id && (r.role === 'captain' || r.role === 'co-captain'))}
+                riderCount={roster.length}
+                meetupName={waypoints.find(w => w.waypoint_type === 'meetup')?.name}
+                destination={trip.destination_coords}
+                onChanged={() => void load()}
+              />
+            )}
             {isAdmin && <ClubRideRow rideId={trip.id} clubId={trip.club_id} onChanged={() => void load()} />}
             {trip.status === 'completed' && (
               <InviteCard source="recap" ride={{ name: trip.name, distanceKm: trip.estimated_distance_meters ? trip.estimated_distance_meters / 1000 : null }} />

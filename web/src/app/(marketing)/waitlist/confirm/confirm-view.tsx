@@ -51,7 +51,7 @@ export default function ConfirmWaitlist() {
       </div>
     );
   }
-  if (state === 'confirmed') return <p role="status" className="notice"><strong className="text-fg">You’re on the list.</strong> Your email is confirmed, and you’ll get early access to the app before it launches. We’ll write when it’s ready for you.</p>;
+  if (state === 'confirmed') return <p role="status" className="notice"><strong className="text-fg">You’re on the list.</strong> Your email is confirmed, and you’ll get early access to the app before it launches. Sign in with this email and Pro is free for your first 3 months. We’ll write when it’s ready for you.</p>;
   return (
     <div className="space-y-4">
       <p role="alert" className="notice notice-error">
