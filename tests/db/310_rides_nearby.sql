@@ -15,7 +15,7 @@ END $$;
 
 SET ROLE authenticated;
 DO $$
-DECLARE v_near uuid; v_far uuid; v_private uuid; v_past uuid; v_paid uuid; v_meet uuid; v_list jsonb; v_ids text[];
+DECLARE v_broken uuid; v_near uuid; v_far uuid; v_private uuid; v_past uuid; v_paid uuid; v_meet uuid; v_list jsonb; v_ids text[];
   wp jsonb := '[{"sequence":0,"waypoint_type":"origin","name":"A","latitude":12.97,"longitude":77.59},{"sequence":1,"waypoint_type":"destination","name":"B","latitude":13.37,"longitude":77.68}]';
 BEGIN
   PERFORM set_config('request.jwt.claim.sub', 'f3100000-0000-4000-8000-000000000001', true);
@@ -39,18 +39,24 @@ BEGIN
   PERFORM set_config('request.jwt.claim.sub', 'f3100000-0000-4000-8000-000000000001', true);
   v_paid := public.create_trip_plan(jsonb_build_object('name','Paid ride','trip_type','group','visibility','public','origin','MG Road','destination','Nandi',
     'origin_coords', '[77.58,12.96]'::jsonb, 'destination_coords', '[77.68,13.37]'::jsonb), wp, '[]', NULL);
+  v_broken := public.create_trip_plan(jsonb_build_object('name','Broken ride','trip_type','group','visibility','public','origin','MG Road','destination','Nandi',
+    'origin_coords', '[77.6,12.98]'::jsonb, 'destination_coords', '[77.68,13.37]'::jsonb), wp, '[]', NULL);
   RESET ROLE;
-  UPDATE public.rides SET registration_fee_paise = 150000 WHERE id = v_paid;
+  UPDATE public.rides SET registration_fee_paise = 150000, registration_capacity = 12 WHERE id = v_paid;
+  -- A malformed start must not break the search for everyone.
+  UPDATE public.rides SET origin_coords = '["x", 12.9]' WHERE id = v_broken;
   SET ROLE authenticated;
 
   PERFORM set_config('request.jwt.claim.sub', 'f3100000-0000-4000-8000-000000000002', true);
   -- Other test files leave public rides around; look only at this file's.
   SELECT coalesce(jsonb_agg(e ORDER BY ord), '[]') INTO v_list
     FROM jsonb_array_elements(public.get_rides_nearby(12.98, 77.60, 150, 50)) WITH ORDINALITY AS t(e, ord)
-   WHERE (e->>'id')::uuid IN (v_near, v_far, v_meet, v_private, v_past, v_paid);
+   WHERE (e->>'id')::uuid IN (v_near, v_far, v_meet, v_private, v_past, v_paid, v_broken);
   SELECT array_agg(e->>'name' ORDER BY ord) INTO v_ids FROM jsonb_array_elements(v_list) WITH ORDINALITY AS t(e, ord);
   IF v_ids IS DISTINCT FROM ARRAY['Near ride','Paid ride','Meetup ride','Far ride'] THEN RAISE EXCEPTION 'unexpected list %', v_ids; END IF;
   IF NOT (v_list->2->>'from_meetup')::boolean THEN RAISE EXCEPTION 'meetup distance not flagged'; END IF;
+  IF (v_list->0->>'from_meetup')::boolean THEN RAISE EXCEPTION 'start distance flagged as meetup'; END IF;
+  IF (v_list->1->>'max_participants')::int IS DISTINCT FROM 12 THEN RAISE EXCEPTION 'paid capacity missing'; END IF;
   IF NOT (v_list->1->>'paid')::boolean OR (v_list->0->>'joined')::boolean THEN RAISE EXCEPTION 'flags wrong'; END IF;
   IF EXISTS (SELECT 1 FROM jsonb_array_elements(public.get_rides_nearby(12.98, 77.60, 50, 50)) e WHERE (e->>'id')::uuid = v_far) THEN RAISE EXCEPTION 'radius ignored'; END IF;
 

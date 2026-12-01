@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { AppState, StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
 import {
   fairMeetingPoint,
@@ -42,6 +42,13 @@ export function MeetingPointCard({ rideId, isCaptain, riderCount, meetupName, de
     if (!rpcError) setStarts((data as StartRow[] | null) ?? []);
   }, [rideId]);
   useEffect(() => { void refresh(); }, [refresh]);
+  // Other riders share their starts while this screen is open: check again on
+  // coming back to the app, and every minute while it is on screen.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', st => { if (st === 'active') void refresh(); });
+    const timer = setInterval(() => { if (AppState.currentState === 'active') void refresh(); }, 60000);
+    return () => { sub.remove(); clearInterval(timer); };
+  }, [refresh]);
 
   const destLng = Array.isArray(destination) ? destination[0] : null;
   const destLat = Array.isArray(destination) ? destination[1] : null;
@@ -156,7 +163,10 @@ export function MeetingPointCard({ rideId, isCaptain, riderCount, meetupName, de
         </View>
       )}
       {isCaptain && !fair && (
-        <Text style={s.fine}>Once two riders share their start, you get a fair meeting spot here.</Text>
+        <View style={s.row}>
+          <Text style={[s.fine, { flex: 1 }]}>Once two riders share their start, you get a fair meeting spot here.</Text>
+          <Button title="Check again" variant="ghost" size="sm" onPress={() => void refresh()} />
+        </View>
       )}
       {error ? <Text style={[s.meta, { color: theme.danger }]}>{error}</Text> : null}
     </View>

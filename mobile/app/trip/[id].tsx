@@ -1596,7 +1596,7 @@ export default function TripWorkspaceScreen() {
             {trip.status === 'planned' && (
               <MeetingPointCard
                 rideId={trip.id}
-                isCaptain={isAdmin}
+                isCaptain={isAdmin || roster.some(r => r.user_id === user?.id && (r.role === 'captain' || r.role === 'co-captain'))}
                 riderCount={roster.length}
                 meetupName={waypoints.find(w => w.waypoint_type === 'meetup')?.name}
                 destination={trip.destination_coords}
