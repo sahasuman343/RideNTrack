@@ -22,6 +22,8 @@ export interface HoldToConfirmButtonProps {
   style?: StyleProp<ViewStyle>;
   accessibilityLabel?: string;
   testID?: string;
+  /** Icon over a short title, no hint line: fits a one-third-width tile. */
+  compact?: boolean;
 }
 
 export function HoldToConfirmButton({
@@ -32,6 +34,7 @@ export function HoldToConfirmButton({
   style,
   accessibilityLabel = 'Emergency SOS. Press and hold for 2 seconds to broadcast emergency.',
   testID = 'sos-hold-to-confirm',
+  compact = false,
 }: HoldToConfirmButtonProps) {
   const theme = useRideTheme();
   const styles = makeStyles(theme);
@@ -148,17 +151,29 @@ export function HoldToConfirmButton({
         ]}
       />
 
-      <View style={styles.content}>
-        <Icon name="warning" size="lg" color={theme.danger} />
-        <View style={styles.textContainer}>
-          <Text style={styles.title}>
-            {isHolding ? `ARMING SOS (${secondsRemaining.toFixed(1)}s)` : title}
+      {compact ? (
+        <View style={styles.compactContent}>
+          <Icon name="warning" size="lg" color={theme.danger} />
+          <Text style={styles.compactTitle} numberOfLines={1}>
+            {isHolding ? `${secondsRemaining.toFixed(1)}s` : title}
           </Text>
-          <Text style={styles.hint}>
-            {isHolding ? 'Release to cancel' : 'Hold 2s to broadcast emergency GPS'}
+          <Text style={styles.compactHint} numberOfLines={1}>
+            {isHolding ? 'Release to cancel' : 'Hold 2s'}
           </Text>
         </View>
-      </View>
+      ) : (
+        <View style={styles.content}>
+          <Icon name="warning" size="lg" color={theme.danger} />
+          <View style={styles.textContainer}>
+            <Text style={styles.title}>
+              {isHolding ? `ARMING SOS (${secondsRemaining.toFixed(1)}s)` : title}
+            </Text>
+            <Text style={styles.hint}>
+              {isHolding ? 'Release to cancel' : 'Hold 2s to broadcast emergency GPS'}
+            </Text>
+          </View>
+        </View>
+      )}
     </Pressable>
   );
 }
@@ -196,6 +211,9 @@ const makeStyles = (c: RidePalette) =>
     icon: {
       fontSize: 24,
     },
+    compactContent: { alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, gap: 2, zIndex: 2 },
+    compactTitle: { fontSize: 12, fontWeight: '900', color: c.danger, letterSpacing: 0.5, textTransform: 'uppercase' },
+    compactHint: { fontSize: 10, color: c.textMuted, fontWeight: '700' },
     textContainer: {
       flex: 1,
     },

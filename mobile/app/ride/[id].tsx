@@ -257,6 +257,8 @@ export default function LiveRideScreen() {
   const [mechanicalModalVisible, setMechanicalModalVisible] = useState(false);
   const [breakdownDirectoryVisible, setBreakdownDirectoryVisible] = useState(false);
   const [chatVisible, setChatVisible] = useState(false);
+  // Chat lines from others written after this moment count as unread on the floating chat button.
+  const [chatSeenAt, setChatSeenAt] = useState(() => Date.now());
   const [upgradePromptVisible, setUpgradePromptVisible] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [dismissedAttention, setDismissedAttention] = useState<string[]>([]);
@@ -344,6 +346,12 @@ export default function LiveRideScreen() {
     rideId: id, userId, online: sync.isOnline, messages,
     pendingMessagesCount: sync.pendingMessagesCount, flushQueue: sync.flushQueue,
   });
+  const unreadChat = useMemo(() => (chatVisible ? 0 : chat.lines.filter(line => {
+    if (line.mine) return false;
+    const written = Date.parse(line.writtenAt);
+    return Number.isFinite(written) && written > chatSeenAt;
+  }).length), [chat.lines, chatSeenAt, chatVisible]);
+  const openChat = useCallback(() => { setChatVisible(true); setChatSeenAt(Date.now()); }, []);
   // F7: crash countdown (beta flag) and the hidden sensor recorder.
   const crashDetectionFlag = useFlag('crash_detection_beta');
   const sensorRecorderFlag = useFlag('sensor_recorder');
@@ -1212,9 +1220,6 @@ export default function LiveRideScreen() {
         <TouchableOpacity accessibilityLabel="Emergency SOS" style={s.sosTopButton} onPress={() => { setModal(false); triggerSosWorkflow(); }}>
           <Text style={s.sosTopButtonText}>SOS</Text>
         </TouchableOpacity>
-        <TouchableOpacity accessibilityLabel="Trip Chat" style={s.square} onPress={() => setChatVisible(true)}>
-          <Icon name="chatbubbles-outline" size="md" color={theme.text} />
-        </TouchableOpacity>
         {admin && (
           <TouchableOpacity accessibilityLabel="Captain Dashboard" style={[s.square, { borderColor: theme.accent }]} onPress={() => setCaptainDashboardVisible(true)}>
             <Icon name="ribbon-outline" size="md" color={theme.accent} />
@@ -1265,6 +1270,40 @@ export default function LiveRideScreen() {
         onDismiss={dismissAttention}
       />
 
+      {/* Floating Chat + Navigate buttons. They sit on the map just above the sheet so they cost no layout space. */}
+      {!expanded && (
+        <View style={[s.mapFabStack, { bottom: sheetHeight + 40 }]} pointerEvents="box-none">
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={unreadChat > 0 ? `Trip Chat, ${unreadChat} new` : 'Trip Chat'}
+            style={s.mapFab}
+            onPress={openChat}
+          >
+            <Icon name="chatbubbles-outline" size="md" color={theme.text} />
+            {unreadChat > 0 && (
+              <View style={s.mapFabBadge}>
+                <Text style={s.mapFabBadgeText}>{unreadChat > 9 ? '9+' : unreadChat}</Text>
+              </View>
+            )}
+          </TouchableOpacity>
+          {active && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={nextWaypoint ? `Navigate leg to ${nextWaypoint.name} in ${formatNavProviderLabel(navProvider)}` : 'Navigate Leg'}
+              accessibilityHint="Hold to switch navigation app"
+              style={[s.mapFab, s.mapFabPrimary]}
+              onPress={() => void navigateToNextWaypoint()}
+              onLongPress={() => void toggleNavProvider()}
+            >
+              <Icon name="navigate" size="lg" color={theme.onAccent} />
+              <View style={s.mapFabCaption}>
+                <Text style={s.mapFabCaptionText} numberOfLines={1}>{formatNavProviderLabel(navProvider).split(" ")[0].toUpperCase()}</Text>
+              </View>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
+
       {/* Bottom Console Sheet: Glanceable Telemetry & Giant 64dp+ Action Deck */}
       <View
         onLayout={event => setSheetHeight(event.nativeEvent.layout.height)}
@@ -1295,53 +1334,23 @@ export default function LiveRideScreen() {
           </TouchableOpacity>
         </View>
 
-        {/* Giant Glove-Friendly Action Deck (Min 64dp Touch Targets) */}
+        {/* Giant Glove-Friendly Action Deck (Min 64dp Touch Targets). One row: Navigate and Chat float on the map. */}
         {active && (
           <View style={s.giantActionDeck}>
             <View style={s.actionGridRow}>
               <TouchableOpacity
-                style={[s.giantActionBtn, s.actionButton]}
-                onPress={() => void navigateToNextWaypoint()}
-                onLongPress={() => void toggleNavProvider()}
-                accessibilityRole="button"
-                accessibilityLabel={nextWaypoint ? `Navigate leg to ${nextWaypoint.name} in ${formatNavProviderLabel(navProvider)}` : 'Navigate Leg'}
-              >
-                <View style={s.giantBtnIconWrap}>
-                  <Icon name="navigate-outline" size="lg" color={theme.text} />
-                </View>
-                <View style={s.giantBtnTextCol}>
-                  <Text style={s.giantBtnTitle}>NAVIGATE LEG</Text>
-                  {active && nextWaypoint ? (
-                    <Text style={s.giantBtnSubtitle} numberOfLines={1}>
-                      Navigate to {nextWaypoint.name} ({formatNavProviderLabel(navProvider)})
-                    </Text>
-                  ) : (
-                    <Text style={s.giantBtnSubtitle} numberOfLines={1}>
-                      {formatNavProviderLabel(navProvider)} (hold to switch)
-                    </Text>
-                  )}
-                </View>
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={[s.giantActionBtn, s.alertButton]}
+                style={[s.giantActionBtn, s.alertButton, s.deckTile]}
                 onPress={() => setModal(true)}
                 accessibilityRole="button"
                 accessibilityLabel="Broadcast alert to group"
               >
-                <View style={s.giantBtnIconWrap}>
-                  <Icon name="megaphone-outline" size="lg" color={theme.text} />
-                </View>
-                <View style={s.giantBtnTextCol}>
-                  <Text style={s.giantBtnTitle}>ALERT</Text>
-                  <Text style={s.giantBtnSubtitle}>Broadcast Horn</Text>
-                </View>
+                <Icon name="megaphone-outline" size="lg" color={theme.text} />
+                <Text style={s.deckTileTitle} numberOfLines={1}>ALERT</Text>
+                <Text style={s.deckTileSubtitle} numberOfLines={1}>Broadcast</Text>
               </TouchableOpacity>
-            </View>
 
-            <View style={s.actionGridRow}>
               <TouchableOpacity
-                style={[s.giantActionBtn, s.actionButton]}
+                style={[s.giantActionBtn, s.actionButton, s.deckTile]}
                 onPress={() => {
                   if (arrivingRegroupPoint) {
                     void confirmArrival(arrivingRegroupPoint.id);
@@ -1354,22 +1363,19 @@ export default function LiveRideScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Regroup drop marker"
               >
-                <View style={s.giantBtnIconWrap}>
-                  <Icon name="flag-outline" size="lg" color={theme.text} />
-                </View>
-                <View style={s.giantBtnTextCol}>
-                  <Text style={s.giantBtnTitle}>REGROUP</Text>
-                  <Text style={s.giantBtnSubtitle}>{arrivingRegroupPoint ? 'Confirm Arrival' : 'Drop Marker'}</Text>
-                </View>
+                <Icon name="flag-outline" size="lg" color={theme.text} />
+                <Text style={s.deckTileTitle} numberOfLines={1}>REGROUP</Text>
+                <Text style={s.deckTileSubtitle} numberOfLines={1}>{arrivingRegroupPoint ? 'Confirm Arrival' : 'Drop Marker'}</Text>
               </TouchableOpacity>
 
               {/* Hold-to-Confirm Emergency SOS (2s Radial Countdown) */}
               <HoldToConfirmButton
                 onConfirm={broadcastSosToGroup}
                 durationMs={2000}
-                title="HOLD FOR SOS"
+                title="SOS"
                 confirmTitle="SOS DISPATCHED"
                 style={s.sosGiantBtn}
+                compact
               />
             </View>
           </View>
@@ -1650,7 +1656,7 @@ export default function LiveRideScreen() {
 
       <TripChatSheet
         visible={chatVisible}
-        onClose={() => setChatVisible(false)}
+        onClose={() => { setChatVisible(false); setChatSeenAt(Date.now()); }}
         lines={chat.lines}
         summary={chat.summary}
         isOnline={sync.isOnline}
