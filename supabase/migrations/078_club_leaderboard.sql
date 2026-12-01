@@ -26,6 +26,10 @@ BEGIN
        AND coalesce(r.ended_at, r.start_date::timestamptz, r.created_at) >= v_from
   ), credit AS (
     SELECT d.id, d.meters, d.admin_id AS uid FROM done d
+     WHERE NOT EXISTS (
+       SELECT 1 FROM public.ride_participants ap
+        WHERE ap.ride_id = d.id AND ap.user_id = d.admin_id
+          AND ap.attendance_status IN ('absent', 'declined'))
     UNION
     SELECT d.id, d.meters, rp.user_id FROM done d
       JOIN public.ride_participants rp ON rp.ride_id = d.id
@@ -38,12 +42,18 @@ BEGIN
       LEFT JOIN credit c ON c.uid = m.user_id
      WHERE m.club_id = p_club_id
      GROUP BY m.user_id, p.display_name, p.username
+  ), ranked AS (
+    SELECT (rank() OVER (ORDER BY t.km DESC, t.rides DESC))::integer AS rnk,
+           (row_number() OVER (ORDER BY t.km DESC, t.rides DESC, t.name, t.uid))::integer AS pos,
+           t.uid, t.name, t.km, t.rides, t.uid = auth.uid() AS me
+      FROM totals t
+     WHERE t.rides > 0 OR t.uid = auth.uid()
   )
-  SELECT (rank() OVER (ORDER BY t.km DESC, t.rides DESC))::integer, t.uid, t.name, t.km, t.rides, t.uid = auth.uid()
-    FROM totals t
-   WHERE t.rides > 0 OR t.uid = auth.uid()
-   ORDER BY 1, t.name
-   LIMIT 50;
+  -- Top 50, plus the viewer's own row wherever they rank.
+  SELECT x.rnk, x.uid, x.name, x.km, x.rides, x.me
+    FROM ranked x
+   WHERE x.pos <= 50 OR x.me
+   ORDER BY x.pos;
 END;
 $$;
 
