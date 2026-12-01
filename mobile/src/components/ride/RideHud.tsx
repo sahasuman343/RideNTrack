@@ -23,13 +23,26 @@ export interface RideHudProps {
   distanceCoveredMeters: number;
   currentSpeedKmh: number | string;
   onOpenStats: () => void;
+  /** Sheet is hidden: one glanceable line instead of the board and the stats row. */
+  compact?: boolean;
 }
 
 /**
  * Hero target, speed, trail and next stop. Memoised and fed throttled values,
  * so it repaints at most once a second however fast GPS fixes arrive.
  */
-export const RideHud = memo(function RideHud({ s, theme, targetName, targetType, road, distanceToNextStopMeters, distanceCoveredMeters, currentSpeedKmh, onOpenStats }: RideHudProps) {
+export const RideHud = memo(function RideHud({ s, theme, targetName, targetType, road, distanceToNextStopMeters, distanceCoveredMeters, currentSpeedKmh, onOpenStats, compact = false }: RideHudProps) {
+  if (compact) {
+    return (
+      <View style={s.hudPeek}>
+        <Icon name="flag-outline" size="sm" color={theme.accent} />
+        <Text style={s.hudPeekTarget} numberOfLines={1}>{targetName}</Text>
+        <Text style={s.hudPeekValue}>{formatDistance(distanceToNextStopMeters)}</Text>
+        <View style={s.hudDivider} />
+        <Text style={s.hudPeekValue}>{currentSpeedKmh} km/h</Text>
+      </View>
+    );
+  }
   return (
     <>
       <View style={s.nhBoardRow}>
