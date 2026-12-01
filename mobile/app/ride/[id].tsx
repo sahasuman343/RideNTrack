@@ -30,7 +30,6 @@ import {
   buildGoogleMapsNavigationUrl,
   type ExternalNavProvider,
   type RoutePoint,
-  getRiderLiveStatus,
   type RideIceContact,
   calculatePackFormation,
   calculateLiveRideStats,
@@ -53,10 +52,11 @@ import {
   hoursLeft,
   profileForRole,
   LOW_BATTERY_PERCENT,
-  riderPresence,
   lockScreenCard,
   roadReportFeatures,
   roadReportAheadAttention,
+  nextStopIndexByProgress,
+  roadDistanceToStopMeters,
 } from '@ridentrack/shared';
 import { supabase } from '../../src/lib/supabase';
 import { useAuth } from '../../src/hooks/useAuth';
@@ -104,7 +104,9 @@ import { track } from '../../src/services/analytics';
 import { HoldToConfirmButton, Icon, LiveDot } from '../../src/components/ui';
 import { RiderRoster } from '../../src/components/ride/RiderRoster';
 import { useRideStyles } from '../../src/components/ride/rideStyles';
-import { RideMap, type RiderFeatureCollection } from '../../src/components/ride/RideMap';
+import { RideMap } from '../../src/components/ride/RideMap';
+import { useRiderFeatures } from '../../src/hooks/ride/useRiderFeatures';
+import { useWayBackRoute } from '../../src/hooks/ride/useWayBackRoute';
 import { RideHud } from '../../src/components/ride/RideHud';
 import { useNextLegRoad } from '../../src/hooks/ride/useNextLegRoad';
 import { RideAttentionBar } from '../../src/components/ride/RideAttentionBar';
@@ -260,6 +262,7 @@ export default function LiveRideScreen() {
   const [upcomingWaypoints, setUpcomingWaypoints] = useState<Array<{ name: string; latitude: number; longitude: number; provider_place_id?: string | null; sequence: number; waypoint_type?: string | null }>>([]);
   const [targetWaypointIndex, setTargetWaypointIndex] = useState(0);
   const nextWaypoint = upcomingWaypoints[targetWaypointIndex] || null;
+  const passedFixes = useRef(0);
   const [announcementModal, setAnnouncementModal] = useState(false);
   const [customAnnouncement, setCustomAnnouncement] = useState('');
   const [captainDashboardVisible, setCaptainDashboardVisible] = useState(false);
@@ -419,25 +422,11 @@ export default function LiveRideScreen() {
     return calculatePackFormation(points, routeCoords, ride?.rider_behind_threshold_meters || 1000);
   }, [points, route?.geometry?.coordinates, ride?.rider_behind_threshold_meters]);
 
-  const riderFeatures = useMemo<RiderFeatureCollection>(() => ({
-    type: 'FeatureCollection',
-    features: points
-      .filter(p => typeof p?.lng === 'number' && typeof p?.lat === 'number' && Number.isFinite(p.lng) && Number.isFinite(p.lat))
-      .map(p => {
-        const liveStatus = getRiderLiveStatus(p, ride?.status, now);
-        return {
-          type: 'Feature' as const,
-          geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
-          properties: {
-            name: p.display_name || 'Rider',
-            mine: p.user_id === userId,
-            stale: liveStatus.status === 'disconnected',
-            status: liveStatus.status,
-            age: p.user_id === userId ? '' : (() => { const presence = riderPresence(p.timestamp, now); return presence.state === 'live' ? '' : presence.label; })(),
-          },
-        };
-      }),
-  }), [points, userId, now, ride?.status]);
+  const deviationLimit = ride?.route_deviation_threshold_meters || 500;
+  const riderFeatures = useRiderFeatures({
+    points, userId, now, rideStatus: ride?.status, routeCoordinates: route?.geometry?.coordinates,
+    offRouteLimitMeters: deviationLimit, separationThresholdMeters: ride?.rider_behind_threshold_meters || 1000,
+  });
 
   // The newest alert from another rider still chimes, once per alert.
   const newest = alerts.find(a => a.user_id !== userId && now - Date.parse(a.created_at) < 300000);
@@ -616,6 +605,11 @@ export default function LiveRideScreen() {
 
   useEffect(() => {
     if (!position || !nextWaypoint || targetWaypointIndex >= upcomingWaypoints.length - 1) return;
+    // Rode past a stop without entering its 250 m circle (another road, a missed turn): skip it quietly.
+    // Needs 3 fixes in a row, so GPS jitter on a route that loops near itself cannot skip a stop.
+    const byProgress = nextStopIndexByProgress(position, upcomingWaypoints.map(w => ({ lat: w.latitude, lng: w.longitude })), targetWaypointIndex, route?.geometry?.coordinates, deviationLimit);
+    passedFixes.current = byProgress > targetWaypointIndex ? passedFixes.current + 1 : 0;
+    if (passedFixes.current >= 3) { passedFixes.current = 0; setTargetWaypointIndex(byProgress); return; }
     const distance = distanceMeters(position, { lat: nextWaypoint.latitude, lng: nextWaypoint.longitude });
     if (distance < 250) {
       const arrivedName = nextWaypoint.name;
@@ -632,10 +626,13 @@ export default function LiveRideScreen() {
   const nextLegTarget = nextWaypoint ?? (Array.isArray(ride?.destination_coords) ? { latitude: ride.destination_coords[1], longitude: ride.destination_coords[0] } : null);
   const nextLegRoad = useNextLegRoad({ position: hudPosition, stop: nextLegTarget, online: sync.isOnline, token: MAPBOX_TOKEN });
 
+  // Off route: the rider's own dashed way back to the next stop. The group's line never changes.
+  const wayBack = useWayBackRoute({ active, position, deviationMeters: routeDeviation, limitMeters: deviationLimit, stop: nextLegTarget, online: sync.isOnline, token: MAPBOX_TOKEN, nowMs: now });
+  // By road: the way back when off route, along the planned route when on it, straight line as a last resort.
   const distanceToNextStopMeters = useMemo(() => {
     if (!hudPosition || !nextWaypoint) return null;
-    return Math.round(distanceMeters(hudPosition, { lat: nextWaypoint.latitude, lng: nextWaypoint.longitude }));
-  }, [hudPosition?.lat, hudPosition?.lng, nextWaypoint?.latitude, nextWaypoint?.longitude]);
+    return roadDistanceToStopMeters({ position: hudPosition, stop: { lat: nextWaypoint.latitude, lng: nextWaypoint.longitude }, routeCoordinates: route?.geometry?.coordinates, offRouteLimitMeters: deviationLimit, wayBackMeters: wayBack?.meters })?.meters ?? null;
+  }, [hudPosition?.lat, hudPosition?.lng, nextWaypoint?.latitude, nextWaypoint?.longitude, route, deviationLimit, wayBack?.meters]);
 
   const currentSpeedKmh = gps.state === 'fresh' && hudPosition ? Math.round(hudPosition.speed * 3.6) : '—';
   const hudDistanceCovered = useThrottledValue(distanceCoveredMeters, perf.hudIntervalMs);
@@ -1021,7 +1018,6 @@ export default function LiveRideScreen() {
     () => (active ? roadReportAheadAttention(position, route?.geometry?.coordinates, road.reports, nowIso) : null),
     [active, position?.lat, position?.lng, route, road.reports, Math.floor(now / 30000)], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const deviationLimit = ride?.route_deviation_threshold_meters || 500;
   const attentionItems = useMemo<AttentionItem[]>(() => {
     const items: AttentionItem[] = attentionFromAlerts(alerts, { myUserId: userId, now, acknowledgedIds: acknowledgedAlertIds });
     if (crash.secondsLeft != null) items.push(crashCountdownAttention(crash.secondsLeft, nowIso, t));
@@ -1036,7 +1032,7 @@ export default function LiveRideScreen() {
       items.push(lowBatteryAttention(battery.levelPercent, hoursLeft(battery.levelPercent, profileForRole(gpsRole)), nowIso));
     }
     if (gps.state === 'fresh' && routeDeviation != null && routeDeviation > deviationLimit) {
-      items.push(routeDeviationAttention(routeDeviation, nowIso));
+      items.push(routeDeviationAttention(routeDeviation, nowIso, { wayBackTo: wayBack ? nextWaypoint?.name ?? 'the route' : null }));
     }
     if (lastArrivedWaypoint) items.push(noticeAttention('arrived', `Arrived at ${lastArrivedWaypoint}`, nowIso, { body: 'Next stop loaded.' }));
     if (gpsRecoveryStatus === 'recovered') items.push(noticeAttention('gps-restored', 'GPS signal restored', nowIso, { body: 'Tracking resumed.' }));
@@ -1047,7 +1043,7 @@ export default function LiveRideScreen() {
       items.push({ ...noticeAttention('problem', problem, nowIso, { actionLabel }), id: `notice:problem:${problem}` });
     }
     return items;
-  }, [alerts, userId, now, acknowledgedAlertIds, crash.secondsLeft, lastFuel.item, roadAhead, voice.attention, stationaryCountdown, profile?.emergency_contact, position, ride, arrivingRegroupPoint, captainFlow.canMarkAllThrough, battery.levelPercent, battery.charging, gpsRole, gps.state, routeDeviation, deviationLimit, lastArrivedWaypoint, gpsRecoveryStatus, active, message, gpsError, error, mapError, sharing, nowIso, t]);
+  }, [alerts, userId, now, acknowledgedAlertIds, crash.secondsLeft, lastFuel.item, roadAhead, voice.attention, stationaryCountdown, profile?.emergency_contact, position, ride, arrivingRegroupPoint, captainFlow.canMarkAllThrough, battery.levelPercent, battery.charging, gpsRole, gps.state, routeDeviation, deviationLimit, wayBack, nextWaypoint?.name, lastArrivedWaypoint, gpsRecoveryStatus, active, message, gpsError, error, mapError, sharing, nowIso, t]);
 
   const attentionView = selectAttention(attentionItems, { now, dismissedIds: dismissedAttention });
 
@@ -1176,6 +1172,7 @@ export default function LiveRideScreen() {
         route={route}
         trail={actualTrailGeoJson}
         riders={riderFeatures}
+        wayBack={wayBack?.geometry}
         roadReports={roadReportsFlag ? roadFeatures : undefined}
         onRoadReportPress={reportId => setRoadSheet({ open: true, selectedId: reportId })}
         onReady={() => { setMapReady(true); setMapError(false); }}

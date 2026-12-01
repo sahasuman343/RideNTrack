@@ -1,4 +1,5 @@
 import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import Constants from 'expo-constants';
 import {
   View,
   Text,
@@ -665,7 +666,7 @@ export default function ProfileScreen() {
           </TouchableOpacity>
 
           <View style={styles.versionFooterBox}>
-            <Text style={styles.versionFooterText}>Apex Horizon v2.4.0 (Build 892)</Text>
+            <Text style={styles.versionFooterText}>RideNTrack v{Constants.expoConfig?.version ?? '1.0.0'}</Text>
             <Text style={styles.versionSubText}>Made for riders, by riders</Text>
           </View>
         </View>

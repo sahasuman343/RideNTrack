@@ -1,4 +1,4 @@
-import React, { memo, useMemo } from 'react';
+import React, { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { Camera } from '@rnmapbox/maps';
 import type { PerformanceProfile, Ride, roadReportFeatures } from '@ridentrack/shared';
@@ -24,7 +24,11 @@ export type RiderFeatureCollection = {
   features: Array<{
     type: 'Feature';
     geometry: { type: 'Point'; coordinates: number[] };
-    properties: { name: string; mine: boolean; stale: boolean; status: string; /** "4 min ago" / "In dead zone"; empty while live. */ age: string };
+    properties: {
+      name: string; mine: boolean; stale: boolean; status: string; /** "4 min ago" / "In dead zone"; empty while live. */ age: string;
+      /** Pulse colour: far = red (dropped from the pack or off route), near = green, none = no pulse (stale or finished). */
+      tone?: 'near' | 'far' | 'none';
+    };
   }>;
 };
 
@@ -73,11 +77,57 @@ const EndpointsLayer = memo(function EndpointsLayer({ origin, destination, surfa
   );
 });
 
+/** The rider's own way back to the next stop while off the planned route: dashed, so it never reads as the group's line. */
+const WayBackLayer = memo(function WayBackLayer({ line, theme }: { line: GeoJSON.Feature; theme: RidePalette }) {
+  if (!Mapbox) return null;
+  return (
+    <Mapbox.ShapeSource id="way-back" shape={line}>
+      <Mapbox.LineLayer id="way-back-edge" style={{ lineColor: '#000', lineWidth: 7, lineCap: 'round', lineJoin: 'round', lineOpacity: 0.5 }} />
+      <Mapbox.LineLayer id="way-back-line" style={{ lineColor: theme.tertiary, lineWidth: 4, lineCap: 'round', lineJoin: 'round', lineDasharray: [1.5, 1.2] }} />
+    </Mapbox.ShapeSource>
+  );
+});
+
+const PULSE_MS = 900;
+
+/**
+ * A blinking ring under every live rider: red when they are far from the pack
+ * or off route, green when they are with it. It sits in its own source so the
+ * blink never rebuilds the rider dots or labels. Low-end phones get a steady ring.
+ */
+const RiderPulseLayer = memo(function RiderPulseLayer({ features, theme, animate }: { features: RiderFeatureCollection; theme: RidePalette; animate: boolean }) {
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    if (!animate) { setOn(true); return; }
+    const timer = setInterval(() => setOn(v => !v), PULSE_MS);
+    return () => clearInterval(timer);
+  }, [animate]);
+  if (!Mapbox) return null;
+  return (
+    <Mapbox.ShapeSource id="rider-pulse" shape={features}>
+      <Mapbox.CircleLayer
+        id="rider-pulse-ring"
+        filter={['!=', ['coalesce', ['get', 'tone'], 'none'], 'none']}
+        style={{
+          circleColor: ['case', ['==', ['get', 'tone'], 'far'], theme.danger, theme.green],
+          circleRadius: on ? 20 : 12,
+          circleOpacity: on ? 0.45 : 0.1,
+          circleStrokeWidth: 2,
+          circleStrokeColor: ['case', ['==', ['get', 'tone'], 'far'], theme.danger, theme.green],
+          circleStrokeOpacity: on ? 0.9 : 0.3,
+          circleRadiusTransition: { duration: PULSE_MS, delay: 0 },
+          circleOpacityTransition: { duration: PULSE_MS, delay: 0 },
+          circleStrokeOpacityTransition: { duration: PULSE_MS, delay: 0 },
+        }}
+      />
+    </Mapbox.ShapeSource>
+  );
+});
+
 const RidersLayer = memo(function RidersLayer({ features, theme, labelMinZoom = 0 }: { features: RiderFeatureCollection; theme: RidePalette; labelMinZoom?: number }) {
   if (!Mapbox) return null;
   return (
     <Mapbox.ShapeSource id="riders" shape={features}>
-      <Mapbox.CircleLayer id="rider-halo" style={{ circleRadius: 18, circleColor: theme.accent, circleOpacity: 0.22 }} />
       <Mapbox.CircleLayer
         id="rider-dot"
         style={{
@@ -175,6 +225,8 @@ export interface RideMapProps {
   route: Ride['route_geometry'] | undefined;
   trail: GeoJSON.Feature | GeoJSON.FeatureCollection | null | undefined;
   riders: RiderFeatureCollection;
+  /** Off route: the rider's own way back to the next stop. */
+  wayBack?: GeoJSON.Feature | null;
   onReady: () => void;
   onError: () => void;
   onUserGesture: () => void;
@@ -211,6 +263,8 @@ export const RideMap = memo(function RideMap(props: RideMapProps) {
       {trail && <TrailLayer trail={trail} />}
       <EndpointsLayer origin={origin} destination={destination} surface={theme.surface} />
       {props.roadReports && <RoadReportsLayer features={props.roadReports} theme={theme} onPress={props.onRoadReportPress} labelMinZoom={props.perf?.roadReportLabelMinZoom} />}
+      {props.wayBack && <WayBackLayer line={props.wayBack} theme={theme} />}
+      <RiderPulseLayer features={riders} theme={theme} animate={props.perf?.tier !== 'low'} />
       <RidersLayer features={riders} theme={theme} labelMinZoom={props.perf?.riderLabelMinZoom} />
     </Mapbox.MapView>
   );
