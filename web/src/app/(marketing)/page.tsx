@@ -99,7 +99,10 @@ export default function Home() {
             <p className="eyebrow-label">The app</p>
             <h3 className="mt-2 font-display text-xl font-semibold">For the ride itself</h3>
             <p className="mt-3 text-muted">Live location sharing, alerts, SOS, trip chat and voice notes run in the rideNtrack app for Android and iPhone. A phone can keep sharing with the screen locked; a browser can’t.</p>
-            <Link href="/download" className="mt-5 inline-block text-sm text-accent underline underline-offset-4">Get the app</Link>
+            <div className="mt-5 flex flex-wrap items-center gap-5">
+              <a href="/download/apk" className="btn btn-primary">Download Android APK</a>
+              <Link href="/download" className="text-sm text-accent underline underline-offset-4">Get the app</Link>
+            </div>
           </div>
           <div className="panel lift p-6">
             <p className="eyebrow-label">The web</p>
