@@ -26,7 +26,20 @@ export default function DownloadPage() {
       <h1 className="display mt-4 text-5xl sm:text-6xl">The ride happens on your <em>phone.</em></h1>
       <p className="mt-6 max-w-2xl text-lg text-muted">Sharing your location with the pack, alerts, SOS, trip chat and voice notes run in the rideNtrack app for Android and iPhone. Use the same account you use on the web.</p>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2">
+      <div className="mt-10 panel glow-panel lift flex flex-col justify-between gap-6 p-6 sm:flex-row sm:items-center">
+        <div>
+          <p className="eyebrow-label text-accent">Direct Android release</p>
+          <h2 className="mt-2 font-display text-2xl font-semibold">Android APK</h2>
+          <p className="mt-2 max-w-xl text-sm text-muted">
+            Install the latest signed RideNTrack Android release directly on your phone. Android may ask you to allow installs from your browser once.
+          </p>
+        </div>
+        <a href="/download/apk" className="btn btn-primary shrink-0 self-start sm:self-center">
+          Download Android APK
+        </a>
+      </div>
+
+      <div className="mt-6 grid gap-4 sm:grid-cols-2">
         {STORES.map(s => (
           <div key={s.name} className="panel glow-panel lift flex flex-col p-6">
             <p className="eyebrow-label">{s.device}</p>
